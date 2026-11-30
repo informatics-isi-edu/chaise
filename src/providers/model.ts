@@ -67,9 +67,9 @@ interface ModelStore {
   setFocusTableId: (focusTableId: string | null) => void;
 
   /**
-   * how each neighbor relates to the focus table; empty in catalog mode
-   * The keys are the table ids (e.g. `schema:table`) of the neighbors,
-   * and the values are the relationship type (e.g. "parent" or "child").
+   * how each neighbor relates to the focus table (empty in catalog mode)
+   * - The keys are the table ids (e.g. `schema:table`) of the neighbors
+   * - The values are direction (i.e. `inbound`, `outbound`, `both`).
    */
   focusRelations: Map<string, ModelFocusRelation>;
   setFocusRelations: (focusRelations: Map<string, ModelFocusRelation>) => void;
