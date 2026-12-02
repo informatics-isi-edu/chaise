@@ -273,7 +273,11 @@ export function getCatalogId(dontParseURL?: boolean, forcedDefault?: string): st
  */
 export function getURLWithDifferentCatalog(newCatalogId: string): string {
   const { hash } = getURLHashFragment(windowRef.location);
-  const hashWithoutCatalog = hash.substring(hash.indexOf('/'));
+  /*
+   * the catalog id ends at the first `/` or `?`, so catalog-only hashes (`#1`, `#1?hideNavbar=true`) work.
+   * a `?` url with no hash (deriva-webapps' `?config=...`) is stripped whole here and kept by location.search below.
+   */
+  const hashWithoutCatalog = hash.substring(1).replace(/^[^/?]*/, '');
   return `${windowRef.location.origin}${windowRef.location.pathname}#${newCatalogId}${hashWithoutCatalog}${windowRef.location.search}`;
 }
 

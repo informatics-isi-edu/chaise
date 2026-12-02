@@ -25,6 +25,7 @@ import ModelTableNode from '@isrd-isi-edu/chaise/src/components/model/table-node
 import Footer from '@isrd-isi-edu/chaise/src/components/footer';
 import ChaiseSpinner from '@isrd-isi-edu/chaise/src/components/spinner';
 import ChaiseTooltip from '@isrd-isi-edu/chaise/src/components/tooltip';
+import TitleVersion from '@isrd-isi-edu/chaise/src/components/title-version';
 
 // hooks
 import {
@@ -109,6 +110,11 @@ const DETAIL_LEVEL_LABELS: Record<ModelDetailLevel, string> = {
  * both lists' empty state when the focus table has no neighbors
  */
 const NO_NEIGHBORS_MESSAGE = 'This table has no neighbors.';
+
+/**
+ * the catalog id without its snapshot, for display: the title shows the snapshot on its own
+ */
+const getDisplayCatalogId = () => ConfigService.catalogID.split('@')[0];
 
 /**
  * display names as ELK itself titles them (minus the 'ELK ' prefix), see
@@ -196,7 +202,6 @@ const ModelInner = (): JSX.Element => {
 
   const [toolbarOpen, setToolbarOpen] = useState(true);
 
-  const [catalogId, setCatalogId] = useState<string | null>(null);
   const [allSchemas, setAllSchemas] = useState<string[]>([]);
 
   // same pattern as allSchemas: set by applyScope. keeps the schema field
@@ -389,7 +394,7 @@ const ModelInner = (): JSX.Element => {
       setVisibleSchemas(schemas);
       setVisibleTableIds(checkedTableIds);
       setHighlightedTableId(null);
-      updateHeadTitle(`Data Model #${graph.catalogId}${scopeTableId ? `: ${scopeTableId}` : ''}`);
+      updateHeadTitle(`Data Model #${getDisplayCatalogId()}${scopeTableId ? `: ${scopeTableId}` : ''}`);
     },
     [setFocusTableId, setFocusRelations, setVisibleSchemas, setVisibleTableIds]
   );
@@ -644,7 +649,6 @@ const ModelInner = (): JSX.Element => {
         catalogRef.current = cat;
         // "schema:name" ids, so this groups by schema before alphabetizing within it
         setCatalogTableIds(Object.keys(graph.tables).sort((a, b) => a.localeCompare(b)));
-        setCatalogId(graph.catalogId);
         // throws for a url table that can't be focused, landing in the catch below
         applyScope(graph, resolveScopeFromURL(cat, graph));
         setIsGraphReady(true);
@@ -761,192 +765,196 @@ const ModelInner = (): JSX.Element => {
                       <Controls showInteractive={false} orientation='horizontal' />
                       <ModelRelationLegend drawnTableIds={drawnTableIds} />
                     </Panel>
-                    <Panel position='top-center' className='model-title'>
-                      <h3>
-                        Catalog {catalogId} Data Model
-                        {focusTableId && <>: <code>{focusTableId}</code> and its neighbors</>}
-                      </h3>
-                    </Panel>
-                    {!toolbarOpen ? (
-                      <Panel position='top-left' className='model-toolbar-collapsed'>
-                        <ChaiseTooltip placement='bottom-start' tooltip='Click to show settings'>
-                          <button
-                            type='button'
-                            className='chaise-btn chaise-btn-tertiary'
-                            onClick={() => setToolbarOpen(true)}
-                          >
-                            <span className='chaise-btn-icon chaise-icon chaise-sidebar-open' />
-                            <span>Show settings</span>
-                          </button>
-                        </ChaiseTooltip>
-                      </Panel>
-                    ) : (
-                      <Panel position='top-left' className='model-toolbar'>
-                        <div className='model-toolbar-header'>
-                          <h3 className='model-toolbar-title'>Settings</h3>
-                          <ChaiseTooltip placement='bottom-start' tooltip='Click to hide settings'>
+                    {/* one panel for the settings and the title, so the title starts right after the settings, open or collapsed */}
+                    <Panel position='top-left' className='model-top-left'>
+                      {!toolbarOpen ? (
+                        <div className='model-toolbar-collapsed'>
+                          <ChaiseTooltip placement='bottom-start' tooltip='Click to show settings'>
                             <button
                               type='button'
-                              className='chaise-btn chaise-btn-tertiary chaise-sidebar-open'
-                              onClick={() => setToolbarOpen(false)}
+                              className='chaise-btn chaise-btn-tertiary'
+                              onClick={() => setToolbarOpen(true)}
                             >
-                              <span className='chaise-btn-icon chaise-icon chaise-sidebar-close' />
-                              <span>Hide settings</span>
+                              <span className='chaise-btn-icon chaise-icon chaise-sidebar-open' />
+                              <span>Show settings</span>
                             </button>
                           </ChaiseTooltip>
                         </div>
-                        <div className='model-toolbar-row'>
-                          <ChaiseTooltip
-                            placement='bottom-start'
-                            tooltip={
-                              'Choose to explore the whole catalog (i.e. all tables) or focus on a specific table ' +
-                              'with its neighbors and relationships shown.'
+                      ) : (
+                        <div className='model-toolbar'>
+                          <div className='model-toolbar-header'>
+                            <h3 className='model-toolbar-title'>Settings</h3>
+                            <ChaiseTooltip placement='bottom-start' tooltip='Click to hide settings'>
+                              <button
+                                type='button'
+                                className='chaise-btn chaise-btn-tertiary chaise-sidebar-open'
+                                onClick={() => setToolbarOpen(false)}
+                              >
+                                <span className='chaise-btn-icon chaise-icon chaise-sidebar-close' />
+                                <span>Hide settings</span>
+                              </button>
+                            </ChaiseTooltip>
+                          </div>
+                          <div className='model-toolbar-row'>
+                            <ChaiseTooltip
+                              placement='bottom-start'
+                              tooltip={
+                                'Choose to explore the whole catalog (i.e. all tables) or focus on a specific table ' +
+                                'with its neighbors and relationships shown.'
+                              }
+                            >
+                              <label id='model-scope-label' className='chaise-icon-for-tooltip'>Model scope</label>
+                            </ChaiseTooltip>
+                            <ModelScopeDropdown
+                              labelId='model-scope-label'
+                              tableIds={catalogTableIds}
+                              focusTableId={focusTableId}
+                              onSelect={handleScopeSelect}
+                            />
+                          </div>
+                          <div className='model-toolbar-row'>
+                            <label>Mode</label>
+                            <Dropdown
+                              className='chaise-dropdown'
+                              onSelect={(opt) => setDisplayMode(opt as ModelDisplayMode)}
+                            >
+                              <Dropdown.Toggle className='chaise-btn chaise-btn-secondary'>
+                                {DISPLAY_MODE_LABELS[displayMode]}
+                              </Dropdown.Toggle>
+                              <Dropdown.Menu>
+                                {Object.entries(DISPLAY_MODE_LABELS).map(([opt, label]) => (
+                                  <Dropdown.Item
+                                    key={opt}
+                                    eventKey={opt}
+                                    active={displayMode === opt}
+                                  >
+                                    {label}
+                                  </Dropdown.Item>
+                                ))}
+                              </Dropdown.Menu>
+                            </Dropdown>
+                          </div>
+                          <div className='model-toolbar-row'>
+                            <label>Detail</label>
+                            <Dropdown
+                              className='chaise-dropdown'
+                              onSelect={(opt) => setDetail(opt as ModelDetailLevel)}
+                            >
+                              <Dropdown.Toggle className='chaise-btn chaise-btn-secondary'>
+                                {DETAIL_LEVEL_LABELS[detail]}
+                              </Dropdown.Toggle>
+                              <Dropdown.Menu>
+                                {Object.entries(DETAIL_LEVEL_LABELS).map(([opt, label]) => (
+                                  <Dropdown.Item
+                                    key={opt}
+                                    eventKey={opt}
+                                    active={detail === opt}
+                                  >
+                                    {label}
+                                  </Dropdown.Item>
+                                ))}
+                              </Dropdown.Menu>
+                            </Dropdown>
+                          </div>
+                          <div className='model-toolbar-row'>
+                            <label>Layout</label>
+                            <Dropdown
+                              className='chaise-dropdown'
+                              onSelect={(opt) =>
+                                setBaseLayout(opt as ModelBaseLayoutAlgorithm)
+                              }
+                            >
+                              <Dropdown.Toggle className='chaise-btn chaise-btn-secondary'>
+                                {BASE_LAYOUT_LABELS[baseLayout]}
+                              </Dropdown.Toggle>
+                              <Dropdown.Menu>
+                                {Object.entries(BASE_LAYOUT_LABELS).map(([opt, label]) => (
+                                  <Dropdown.Item
+                                    key={opt}
+                                    eventKey={opt}
+                                    active={baseLayout === opt}
+                                  >
+                                    {label}
+                                  </Dropdown.Item>
+                                ))}
+                              </Dropdown.Menu>
+                            </Dropdown>
+                          </div>
+                          <div className='model-toolbar-row'>
+                            <ChaiseTooltip
+                              placement='bottom-start'
+                              tooltip='Spread out overlapping tables in the current layout.'
+                            >
+                              <button
+                                type='button'
+                                className='model-remove-overlaps-btn chaise-btn chaise-btn-secondary'
+                                onClick={handleRemoveOverlaps}
+                                // the overlay blocks the mouse, not the keyboard; this would replace the running layout
+                                disabled={isRelayouting}
+                              >
+                                <span className='chaise-btn-icon fa-solid fa-object-ungroup' />
+                                <span>Remove overlaps</span>
+                              </button>
+                            </ChaiseTooltip>
+                          </div>
+                          <div className='model-toolbar-row'>
+                            <ChaiseTooltip
+                              placement='bottom-start'
+                              tooltip='Download the current diagram as a PDF.'
+                            >
+                              <button
+                                type='button'
+                                className='model-export-pdf-btn chaise-btn chaise-btn-secondary'
+                                onClick={handleExportPdf}
+                                // like remove overlaps: the overlay doesn't stop the keyboard mid-layout
+                                disabled={isRelayouting}
+                              >
+                                <span className='chaise-btn-icon fa-solid fa-file-export' />
+                                <span>Export PDF</span>
+                              </button>
+                            </ChaiseTooltip>
+                          </div>
+                          <ModelChecklist
+                            title='Schemas'
+                            itemName='schema'
+                            itemsName='schemas'
+                            className='model-schemas-checklist'
+                            items={schemaItems}
+                            checkedIds={visibleSchemas}
+                            onToggle={handleToggleSchema}
+                            onSetMany={handleSetManySchemas}
+                            filterText={schemaFilterText}
+                            onFilterTextChange={setSchemaFilterText}
+                            emptyMessage={focusTableId ? NO_NEIGHBORS_MESSAGE : 'No schemas found.'}
+                          />
+                          {/* in neighbors mode the focus table is drawn but not listed, so the counts say "neighboring" */}
+                          <ModelChecklist
+                            title={focusTableId ? 'Neighboring tables' : 'Tables'}
+                            itemName={focusTableId ? 'neighboring table' : 'table'}
+                            itemsName={focusTableId ? 'neighboring tables' : 'tables'}
+                            className='model-tables-checklist'
+                            items={tableItems}
+                            checkedIds={visibleTableIds}
+                            onToggle={handleToggleTable}
+                            onSetMany={handleSetManyTables}
+                            filterText={tableFilterText}
+                            onFilterTextChange={setTableFilterText}
+                            emptyMessage={
+                              focusTableId && allTables.length === 0
+                                ? NO_NEIGHBORS_MESSAGE
+                                : 'No tables to show. Select a schema above.'
                             }
-                          >
-                            <label id='model-scope-label' className='chaise-icon-for-tooltip'>Model scope</label>
-                          </ChaiseTooltip>
-                          <ModelScopeDropdown
-                            labelId='model-scope-label'
-                            tableIds={catalogTableIds}
-                            focusTableId={focusTableId}
-                            onSelect={handleScopeSelect}
                           />
                         </div>
-                        <div className='model-toolbar-row'>
-                          <label>Mode</label>
-                          <Dropdown
-                            className='chaise-dropdown'
-                            onSelect={(opt) => setDisplayMode(opt as ModelDisplayMode)}
-                          >
-                            <Dropdown.Toggle className='chaise-btn chaise-btn-secondary'>
-                              {DISPLAY_MODE_LABELS[displayMode]}
-                            </Dropdown.Toggle>
-                            <Dropdown.Menu>
-                              {Object.entries(DISPLAY_MODE_LABELS).map(([opt, label]) => (
-                                <Dropdown.Item
-                                  key={opt}
-                                  eventKey={opt}
-                                  active={displayMode === opt}
-                                >
-                                  {label}
-                                </Dropdown.Item>
-                              ))}
-                            </Dropdown.Menu>
-                          </Dropdown>
-                        </div>
-                        <div className='model-toolbar-row'>
-                          <label>Detail</label>
-                          <Dropdown
-                            className='chaise-dropdown'
-                            onSelect={(opt) => setDetail(opt as ModelDetailLevel)}
-                          >
-                            <Dropdown.Toggle className='chaise-btn chaise-btn-secondary'>
-                              {DETAIL_LEVEL_LABELS[detail]}
-                            </Dropdown.Toggle>
-                            <Dropdown.Menu>
-                              {Object.entries(DETAIL_LEVEL_LABELS).map(([opt, label]) => (
-                                <Dropdown.Item
-                                  key={opt}
-                                  eventKey={opt}
-                                  active={detail === opt}
-                                >
-                                  {label}
-                                </Dropdown.Item>
-                              ))}
-                            </Dropdown.Menu>
-                          </Dropdown>
-                        </div>
-                        <div className='model-toolbar-row'>
-                          <label>Layout</label>
-                          <Dropdown
-                            className='chaise-dropdown'
-                            onSelect={(opt) =>
-                              setBaseLayout(opt as ModelBaseLayoutAlgorithm)
-                            }
-                          >
-                            <Dropdown.Toggle className='chaise-btn chaise-btn-secondary'>
-                              {BASE_LAYOUT_LABELS[baseLayout]}
-                            </Dropdown.Toggle>
-                            <Dropdown.Menu>
-                              {Object.entries(BASE_LAYOUT_LABELS).map(([opt, label]) => (
-                                <Dropdown.Item
-                                  key={opt}
-                                  eventKey={opt}
-                                  active={baseLayout === opt}
-                                >
-                                  {label}
-                                </Dropdown.Item>
-                              ))}
-                            </Dropdown.Menu>
-                          </Dropdown>
-                        </div>
-                        <div className='model-toolbar-row'>
-                          <ChaiseTooltip
-                            placement='bottom-start'
-                            tooltip='Spread out overlapping tables in the current layout.'
-                          >
-                            <button
-                              type='button'
-                              className='model-remove-overlaps-btn chaise-btn chaise-btn-secondary'
-                              onClick={handleRemoveOverlaps}
-                              // the overlay blocks the mouse, not the keyboard; this would replace the running layout
-                              disabled={isRelayouting}
-                            >
-                              <span className='chaise-btn-icon fa-solid fa-object-ungroup' />
-                              <span>Remove overlaps</span>
-                            </button>
-                          </ChaiseTooltip>
-                        </div>
-                        <div className='model-toolbar-row'>
-                          <ChaiseTooltip
-                            placement='bottom-start'
-                            tooltip='Download the current diagram as a PDF.'
-                          >
-                            <button
-                              type='button'
-                              className='model-export-pdf-btn chaise-btn chaise-btn-secondary'
-                              onClick={handleExportPdf}
-                              // like remove overlaps: the overlay doesn't stop the keyboard mid-layout
-                              disabled={isRelayouting}
-                            >
-                              <span className='chaise-btn-icon fa-solid fa-file-export' />
-                              <span>Export PDF</span>
-                            </button>
-                          </ChaiseTooltip>
-                        </div>
-                        <ModelChecklist
-                          title='Schemas'
-                          itemName='schema'
-                          itemsName='schemas'
-                          className='model-schemas-checklist'
-                          items={schemaItems}
-                          checkedIds={visibleSchemas}
-                          onToggle={handleToggleSchema}
-                          onSetMany={handleSetManySchemas}
-                          filterText={schemaFilterText}
-                          onFilterTextChange={setSchemaFilterText}
-                          emptyMessage={focusTableId ? NO_NEIGHBORS_MESSAGE : 'No schemas found.'}
-                        />
-                        {/* in neighbors mode the focus table is drawn but not listed, so the counts say "neighboring" */}
-                        <ModelChecklist
-                          title={focusTableId ? 'Neighboring tables' : 'Tables'}
-                          itemName={focusTableId ? 'neighboring table' : 'table'}
-                          itemsName={focusTableId ? 'neighboring tables' : 'tables'}
-                          className='model-tables-checklist'
-                          items={tableItems}
-                          checkedIds={visibleTableIds}
-                          onToggle={handleToggleTable}
-                          onSetMany={handleSetManyTables}
-                          filterText={tableFilterText}
-                          onFilterTextChange={setTableFilterText}
-                          emptyMessage={
-                            focusTableId && allTables.length === 0
-                              ? NO_NEIGHBORS_MESSAGE
-                              : 'No tables to show. Select a schema above.'
-                          }
-                        />
-                      </Panel>
-                    )}
+                      )}
+                      <div className='model-title'>
+                        <TitleVersion />
+                        <h3>
+                          Catalog {getDisplayCatalogId()} Data Model
+                          {focusTableId && <>: <code>{focusTableId}</code> and its neighbors</>}
+                        </h3>
+                      </div>
+                    </Panel>
 
                     <MiniMap pannable zoomable />
                   </ReactFlow>

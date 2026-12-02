@@ -353,9 +353,10 @@ const ChaiseNavbar = (): JSX.Element => {
 
   const renderSnapshotControl = () => {
     if (cc.hideGoToSnapshot === true) return;
-    // only available on record and recordset apps
+    // only available on certain apps (it might break others because it manipulates the page URL)
+    const allowedApps: Array<string> = [APP_NAMES.RECORD, APP_NAMES.RECORDSET, APP_NAMES.MODEL];
     if (
-      [APP_NAMES.RECORD as string, APP_NAMES.RECORDSET as string].indexOf(
+      allowedApps.indexOf(
         ConfigService.appSettings.appName
       ) === -1
     )

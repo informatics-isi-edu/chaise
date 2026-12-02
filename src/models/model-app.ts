@@ -55,7 +55,6 @@ export interface ModelEdge {
 }
 
 export interface ModelGraph {
-  catalogId: string;
   /**
    * keyed by `schema:table`
    */
@@ -149,7 +148,7 @@ export function catalogToGraph(catalog: Catalog): ModelGraph {
     });
   });
 
-  return { catalogId: catalog.id, tables, edges };
+  return { tables, edges };
 }
 
 /**

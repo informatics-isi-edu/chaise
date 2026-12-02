@@ -72,6 +72,7 @@ export const MESSAGE_MAP = {
     liveData: {
       record: 'Go to live content of the same record.',
       recordset: 'Go to live content for the same search criteria.',
+      model: 'Go to the live data model.',
     },
     snapshotDropdown: {
       liveAndSnapshot: 'Go to live or historical data.',

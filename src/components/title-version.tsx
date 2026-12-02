@@ -1,44 +1,37 @@
 import type { JSX } from 'react';
 
+// ermrestjs
+import type { Reference } from '@isrd-isi-edu/ermrestjs/src/models/reference';
+
 // components
 import ChaiseTooltip from '@isrd-isi-edu/chaise/src/components/tooltip';
 
-// services
-import { ConfigService } from '@isrd-isi-edu/chaise/src/services/config';
-
 // utils
 import {
+  getCatalogSnapshotDates,
   getHumanizeVersionDate,
+  getLiveButtonText,
   getLiveButtonTooltip,
   getVersionDate,
+  goToLiveData,
 } from '@isrd-isi-edu/chaise/src/utils/snapshot-utils';
 import { MESSAGE_MAP } from '@isrd-isi-edu/chaise/src/utils/message-map';
-import { windowRef } from '@isrd-isi-edu/chaise/src/utils/window-ref';
-import { addLogParams } from '@isrd-isi-edu/chaise/src/utils/menu-utils';
-import { getURLWithDifferentCatalog } from '@isrd-isi-edu/chaise/src/utils/uri-utils';
 
 type TitleVersionProps = {
   /**
-   * the reference object
+   * the reference object. without one (e.g. the model app), the snapshot in the url's catalog id is used
    */
-  reference: any;
+  reference?: Reference;
 };
 
 const TitleVersion = ({ reference }: TitleVersionProps): JSX.Element => {
 
-  // -------------------  UI callbacks:   --------------------//
-
-  const goToLive = () => {
-    const catalogId = ConfigService.catalogID;
-    const liveLink = getURLWithDifferentCatalog(catalogId.split('@')[0]);
-    windowRef.location = addLogParams(liveLink, ConfigService.contextHeaderParams);
-    windowRef.location.reload();
-  };
-
   // -------------------  render logic:   --------------------//
 
   let versionInfo: { [key: string]: string } | null = null;
-  if (reference && reference.location.version) {
+  if (!reference) {
+    versionInfo = getCatalogSnapshotDates();
+  } else if (reference.location.version) {
     versionInfo = {
       date: getVersionDate(reference.location),
       humanized: getHumanizeVersionDate(reference.location),
@@ -61,10 +54,10 @@ const TitleVersion = ({ reference }: TitleVersionProps): JSX.Element => {
       <ChaiseTooltip placement='bottom' tooltip={getLiveButtonTooltip()}>
         <div
           className='chaise-btn chaise-btn-secondary show-live-btn'
-          onClick={goToLive}
-          aria-label='show live data'
+          onClick={goToLiveData}
+          aria-label={getLiveButtonText().toLowerCase()}
         >
-          Show live data
+          {getLiveButtonText()}
         </div>
       </ChaiseTooltip>
     </div>

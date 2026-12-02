@@ -3,6 +3,8 @@ import { ConfigService } from '@isrd-isi-edu/chaise/src/services/config';
 import { windowRef } from '@isrd-isi-edu/chaise/src/utils/window-ref';
 import { dataFormats, APP_NAMES } from '@isrd-isi-edu/chaise/src/utils/constants';
 import { MESSAGE_MAP } from '@isrd-isi-edu/chaise/src/utils/message-map';
+import { addLogParams } from '@isrd-isi-edu/chaise/src/utils/menu-utils';
+import { getURLWithDifferentCatalog } from '@isrd-isi-edu/chaise/src/utils/uri-utils';
 
 const moment = windowRef.moment;
 
@@ -59,8 +61,38 @@ export function getLiveButtonTooltip() {
     return MESSAGE_MAP.tooltip.liveData.record;
   } else if (appName === APP_NAMES.RECORDSET) {
     return MESSAGE_MAP.tooltip.liveData.recordset;
+  } else if (appName === APP_NAMES.MODEL) {
+    return MESSAGE_MAP.tooltip.liveData.model;
   }
   return '';
+}
+
+/**
+ * the text of the button that goes back to live data
+ */
+export function getLiveButtonText() {
+  return ConfigService.appSettings.appName === APP_NAMES.MODEL ? 'Show live data model' : 'Show live data';
+}
+
+/**
+ * the snapshot in the url's catalog id (e.g. `1@2TA-...`) as a display date and a humanized one,
+ * or null for live data. for pages without a reference, like the model app.
+ */
+export function getCatalogSnapshotDates(): { date: string, humanized: string } | null {
+  const version = ConfigService.catalogIDVersion;
+  if (!version) return null;
+  const versionAsISOString = ConfigService.ERMrest.HistoryService.snapshotToDatetimeISO(version, true);
+  if (!versionAsISOString) return null;
+  return { date: displayTimestamp(versionAsISOString), humanized: humanizeTimestamp(versionAsISOString) };
+}
+
+/**
+ * reload the current page on the live catalog
+ */
+export function goToLiveData() {
+  const liveLink = getURLWithDifferentCatalog(ConfigService.catalogID.split('@')[0]);
+  windowRef.location = addLogParams(liveLink, ConfigService.contextHeaderParams);
+  windowRef.location.reload();
 }
 
 

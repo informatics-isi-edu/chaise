@@ -185,19 +185,41 @@ $model-relation-backgrounds: (
     box-shadow: 0 2px 10px map.get(variables.$color-map, 'model-panel-shadow');
   }
 
+  // the settings (open or collapsed) and the title, side by side
+  .model-top-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    // the toolbar's max-height resolves against this; leaves room for the zoom controls
+    height: calc(100% - 85px);
+    // the empty space around the cards shouldn't block the canvas
+    pointer-events: none;
+
+    > * {
+      pointer-events: auto;
+    }
+  }
+
   .model-title {
-    padding: 8px 18px;
+    min-width: 0;
+    padding: 0;
     border: 0;
     box-shadow: none;
 
     h3 {
       margin: 0;
     }
+
+    .chaise-title-version-info {
+      font-size: 1rem;
+    }
   }
 
   .model-toolbar-collapsed,
   .model-toolbar {
     padding: 10px;
+    // they share a flex row with the title; a long title shouldn't squeeze them
+    flex-shrink: 0;
   }
 
   .model-toolbar {
@@ -205,8 +227,8 @@ $model-relation-backgrounds: (
     display: flex;
     flex-direction: column;
     gap: 10px;
-    // preserve enough space for the zoom controls
-    max-height: calc(100% - 85px);
+    // the shared panel (.model-top-left) already leaves room for the zoom controls
+    max-height: 100%;
     overflow-y: auto;
     @include scrollbar.chaise-scrollbar-style;
 
