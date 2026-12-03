@@ -35,6 +35,17 @@ test.describe('error handling', () => {
       });
     });
 
+    test('table name with markup', async ({ page, baseURL }, testInfo) => {
+      const errorModal = ModalLocators.getErrorModal(page);
+
+      await test.step('the name shows as text', async () => {
+        await page.goto(getChaiseURL(APP_NAMES.RECORD, encodeURIComponent('<u>zz<u>'), baseURL, testInfo) + '/id=1');
+        await expect.soft(errorModal).toBeVisible();
+        await expect.soft(ModalLocators.getModalText(errorModal)).toContainText('Table <u>zz<u> not found in schema.');
+        await expect.soft(errorModal.locator('u')).toHaveCount(0);
+      });
+    });
+
     test('navigating to a page with that returns no record', async ({ page, baseURL }, testInfo) => {
       const errorModal = ModalLocators.getErrorModal(page);
       const recordPageURL = getChaiseURL(APP_NAMES.RECORD, 'accommodation', baseURL, testInfo) + '/id=11223312121';

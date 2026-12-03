@@ -185,7 +185,7 @@ const RecordMainSectionRow = ({ columnModel: cm }: RecordMainSectionRowProps): J
         {hasInlineComment && !cm.relatedModel && (
           <div className='inline-comment-row'>
             <div className='inline-tooltip inline-tooltip-sm'>
-              <DisplayCommentValue comment={cm.column.comment} />
+              <DisplayCommentValue sanitize='relaxed' comment={cm.column.comment} />
             </div>
           </div>
         )}
@@ -202,7 +202,7 @@ const RecordMainSectionRow = ({ columnModel: cm }: RecordMainSectionRowProps): J
         {!cm.relatedModel &&
           !hasError &&
           !isFilePreview &&
-          wrapValue(<DisplayValue addClass value={recordValues[cm.index]} />)}
+          wrapValue(<DisplayValue sanitize='relaxed' addClass value={recordValues[cm.index]} />)}
         {/* related table */}
         {cm.relatedModel && (
           <span id={`entity-${cm.index}-table`}>
@@ -213,7 +213,7 @@ const RecordMainSectionRow = ({ columnModel: cm }: RecordMainSectionRowProps): J
               >
                 {hasInlineComment && (
                   <div className='inline-tooltip inline-tooltip-sm'>
-                    <DisplayCommentValue comment={cm.column.comment} />
+                    <DisplayCommentValue sanitize='relaxed' comment={cm.column.comment} />
                   </div>
                 )}
                 <RelatedTable

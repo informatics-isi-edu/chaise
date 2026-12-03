@@ -30,7 +30,7 @@ class Footer extends PureComponent {
           id='footer'
           className='footer-content'
         >
-          <DisplayValue value={{ isHTML: true, value: footerContent }} addClass />
+          <DisplayValue sanitize='relaxed' value={{ isHTML: true, value: footerContent }} addClass />
         </div>
       </div>
     )

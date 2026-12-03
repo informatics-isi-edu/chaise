@@ -539,7 +539,7 @@ export function createChaiseTooltip(el: Element) {
   if (!noIcon) {
     // adding space between content and the icon is how we're making sure spacing between the two is correct.
     // should we come up with a better solution instead?
-    el.innerHTML = el.innerHTML + ' ';
+    el.appendChild(document.createTextNode(' '));
     el.classList.add('chaise-icon-for-tooltip');
   }
   // reuse any existing instance so we don't stack duplicate tooltips on re-application
@@ -574,6 +574,16 @@ export async function createChaiseFilePreviews(container: Element) {
         placeholders.forEach((el) => {
           const url = el.getAttribute('data-file-url');
           if (!url) return;
+          /*
+           * markdown can add these attributes to any element, which skips the url validation of `::: filePreview`.
+           * so only allow http(s) urls (relative ones resolve to the page's protocol). e.g. a data: url would
+           * otherwise show made-up content as a file preview.
+           */
+          try {
+            if (['http:', 'https:'].indexOf(new URL(url, window.location.href).protocol) === -1) return;
+          } catch {
+            return;
+          }
 
           const filename = el.getAttribute('data-filename');
           const previewType = el.getAttribute('data-preview-type');

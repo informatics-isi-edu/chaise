@@ -97,16 +97,25 @@ const RelatedTableInner = ({
     <div>
       {/* in case of inline, the comments are already handled */}
       {!relatedModel.isInline && usedRef.comment && usedRef.comment.value && usedRef.comment.displayMode === CommentDisplayModes.INLINE &&
-        <div className='inline-tooltip inline-tooltip-lg'><DisplayCommentValue comment={usedRef.comment} /></div>
+        <div className='inline-tooltip inline-tooltip-lg'><DisplayCommentValue sanitize='relaxed' comment={usedRef.comment} /></div>
       }
       {displayCustomMode &&
         <>
-          {relatedModel.tableMarkdownContent === null &&
-            <span className='markdown-container'><em><strong>None</strong></em></span>
-          }
-          {relatedModel.tableMarkdownContent !== null &&
-            <DisplayValue className='related-markdown-content' addClass={true} value={{ isHTML: true, value: relatedModel.tableMarkdownContent }} />
-          }
+          {relatedModel.tableMarkdownContent === null && (
+            <span className='markdown-container'>
+              <em>
+                <strong>None</strong>
+              </em>
+            </span>
+          )}
+          {relatedModel.tableMarkdownContent !== null && (
+            <DisplayValue
+              sanitize='relaxed'
+              className='related-markdown-content'
+              addClass={true}
+              value={{ isHTML: true, value: relatedModel.tableMarkdownContent }}
+            />
+          )}
         </>
       }
       <div className={`related-table-content${displayCustomMode ? (' ' + CLASS_NAMES.HIDDEN) : ''}`}>

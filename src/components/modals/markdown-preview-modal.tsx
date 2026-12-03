@@ -32,6 +32,8 @@ const MarkdownPreviewModal = ({
       size='lg'
       show={true}
       onHide={onClose}
+      // keep the title and close button in view while the body scrolls
+      scrollable
     >
       <Modal.Header className='center-aligned-title'>
         <Modal.Title>Markdown Preview</Modal.Title>
@@ -46,7 +48,7 @@ const MarkdownPreviewModal = ({
       <Modal.Body>
       <div className='outer-table'>
         <div style={{'padding': '10px'}}>
-          <DisplayValue addClass value={{value: markdownContent, isHTML: true}} />
+          <DisplayValue sanitize='relaxed' addClass value={{value: markdownContent, isHTML: true}} />
         </div>
       </div>
       </Modal.Body>

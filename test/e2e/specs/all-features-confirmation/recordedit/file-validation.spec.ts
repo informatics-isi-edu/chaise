@@ -39,6 +39,9 @@ const BAD_EXT_FILE: RecordeditFile = {
 };
 const testFiles = [EMPTY_FILE, BAD_EXT_FILE];
 
+// markup in the name must be shown as text in the alert
+const MARKUP_FILE_NAME = '<u>zz<u>.pdf';
+
 /**
  * Select a file for an asset column. Pass `skipFilenameCheck` when the selection is expected to
  * be rejected (no value is set, so the input keeps its placeholder).
@@ -103,6 +106,23 @@ test.describe('Recordedit file-selection validation', () => {
     await expect
       .soft(RecordeditLocators.getInputPlaceholderMessage(page, REJECT_COLUMN, FORM_NUMBER))
       .toBeVisible();
+  });
+
+  test('shows a rejected filename as text', async ({ page, baseURL }, testInfo) => {
+    await page.goto(
+      generateChaiseURL(APP_NAMES.RECORDEDIT, SCHEMA, REJECT_TABLE, testInfo, baseURL)
+    );
+    await RecordeditLocators.waitForRecordeditPageReady(page);
+
+    // the file is created in memory, since createFiles writes through the shell and the name has < and >
+    const fileChooserPromise = page.waitForEvent('filechooser');
+    await RecordeditLocators.getFileInputButtonForAColumn(page, REJECT_COLUMN, FORM_NUMBER).click();
+    const fileChooser = await fileChooserPromise;
+    await fileChooser.setFiles({ name: MARKUP_FILE_NAME, mimeType: 'application/pdf', buffer: Buffer.from('1111111111') });
+
+    const alert = AlertLocators.getErrorAlert(page);
+    await expect.soft(alert).toContainText(`Invalid file extension for "${MARKUP_FILE_NAME}".`);
+    await expect.soft(alert.locator('u')).toHaveCount(0);
   });
 
   test('allows an empty file when opted in', async ({ page, baseURL }, testInfo) => {

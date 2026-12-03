@@ -268,7 +268,7 @@ const ErrorModal = (): JSX.Element | null => {
       </Modal.Header>
 
       <Modal.Body>
-        <DisplayValue value={{ isHTML: true, value: message }} internal />
+        <DisplayValue value={{ isHTML: true, value: message }} />
         {showLogin &&
           <span><a id='error-modal-login-link' onClick={() => login()}> Please login</a> to continue.</span>
         }
@@ -280,7 +280,7 @@ const ErrorModal = (): JSX.Element | null => {
         <br />
         <br />
         <div>
-          {clickActionMessage && <DisplayValue value={{ isHTML: true, value: clickActionMessage }} internal />}
+          {clickActionMessage && <DisplayValue value={{ isHTML: true, value: clickActionMessage }} />}
         </div>
         {subMessage &&
           <button

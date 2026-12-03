@@ -1,0 +1,15 @@
+{
+    "catalog": {},
+    "schema": {
+        "name": "sanitize-html",
+        "createNew": true,
+        "path": "test/e2e/data_setup/schema/record/sanitize-html.json"
+    },
+    "tables": {
+        "createNew": true
+    },
+    "entities": {
+        "createNew": true,
+        "path": "test/e2e/data_setup/data/sanitize-html"
+    }
+}

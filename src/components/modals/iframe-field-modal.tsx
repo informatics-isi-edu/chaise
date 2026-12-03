@@ -274,7 +274,7 @@ const IframeFieldModal = ({
   const emptyFieldConfirmMessage = columnModel.column.inputIframeProps.emptyFieldConfirmMessage;
   let confirmCloseMessage;
   if (isStringAndNotEmpty(emptyFieldConfirmMessage)) {
-    confirmCloseMessage = <DisplayValue value={{ isHTML: true, value: emptyFieldConfirmMessage }} />;
+    confirmCloseMessage = <DisplayValue sanitize='relaxed' value={{ isHTML: true, value: emptyFieldConfirmMessage }} />;
   } else {
     confirmCloseMessage = <>
       <p>You are about to close the popup without setting any values (i.e. no change will be made to the record). Do you still want to proceed?</p>

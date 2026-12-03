@@ -21,7 +21,7 @@ const ChaiseBanner = ({
   const classString = `chaise-navbar-banner-container ${banner.key ? 'chaise-navbar-banner-container-' + banner.key : ''}`;
   return (<div className={classString}>
     {banner.dismissible && <button className='close' onClick={() => setHide(true)}><span aria-hidden='true'>×</span></button>}
-    <DisplayValue value={{isHTML: true, value: banner.html}} addClass />
+    <DisplayValue sanitize='relaxed' value={{isHTML: true, value: banner.html}} addClass />
   </div>)
 };
 

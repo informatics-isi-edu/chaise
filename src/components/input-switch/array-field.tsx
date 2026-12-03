@@ -233,7 +233,7 @@ const ArrayField = (props: ArrayFieldProps): JSX.Element => {
         {
           Object.keys(arrayFormState.errors).includes(name) && requiredInput &&
           <DisplayValue
-            internal as='span' className='input-switch-error input-switch-error-danger'
+            as='span' className='input-switch-error input-switch-error-danger'
             value={{ isHTML: true, value: ERROR_MESSAGES.REQUIRED }}
           />
         }

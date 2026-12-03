@@ -638,7 +638,7 @@ const TableRow = ({
 
     // rowValues is an array of values for each column. Does not include action column
     return rowValues.map((value, colIndex) => {
-      const cellValue = <DisplayValue addClass={true} value={value} />;
+      const cellValue = <DisplayValue sanitize='relaxed' addClass={true} value={value} />;
       return (
         <td key={rowIndex + '-' + colIndex} className={'table-value-cell' + (rowDisabled ? ' disabled-cell' : '')}>
           {disableMaxRowHeightFeature ? (
