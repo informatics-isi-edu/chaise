@@ -48,8 +48,8 @@ const SANITIZE_RELAXED: Config = {
   FORBID_TAGS: ['style'],
 };
 
-// the data: links that markdown-it allows (image types only)
-const SANITIZE_SAFE_DATA_LINK = /^data:image\/(gif|png|jpeg|webp);/i;
+// the data: urls that markdown-it allows (image types only)
+const SANITIZE_SAFE_DATA_URL = /^data:image\/(gif|png|jpeg|webp);/i;
 
 // the inline styles kept by the strict level: text formatting only, no positioning or sizing
 const SANITIZE_SAFE_STYLE_PROPERTY =
@@ -67,13 +67,13 @@ const getSanitizers = () => {
   const create = (strict: boolean) => {
     const purifier = DOMPurify(window);
 
-    // ADD_DATA_URI_TAGS doesn't check the media type, so only keep the image links that markdown allows
+    // DOMPurify doesn't check the media type of data: urls, so only keep the image types that markdown allows
     purifier.addHook('uponSanitizeAttribute', (node, data) => {
       const value = data.attrValue.trim();
       if (
-        data.attrName === 'href' &&
+        ['href', 'src', 'xlink:href'].indexOf(data.attrName.toLowerCase()) !== -1 &&
         /^data:/i.test(value) &&
-        !SANITIZE_SAFE_DATA_LINK.test(value)
+        !SANITIZE_SAFE_DATA_URL.test(value)
       ) {
         data.keepAttr = false;
       }
@@ -160,7 +160,7 @@ export function escapeHTML(str: string): string {
 
 /**
  * Remove scripts and other active content (event handlers, javascript: urls, srcdoc, style tags) from an HTML string.
- * Links to data: URLs are only kept for images (the types markdown allows).
+ * data: URLs are only kept for the image types markdown allows.
  * @param html the HTML string
  * @param options.sanitize the level (see SanitizeLevel). defaults to 'strict'.
  * @returns the sanitized HTML string
