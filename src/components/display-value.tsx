@@ -9,6 +9,7 @@ import { Displayname } from '@isrd-isi-edu/chaise/src/models/displayname';
 // utils
 import { DEFAULT_DISPLAYNAME } from '@isrd-isi-edu/chaise/src/utils/constants';
 import { createChaiseTooltips, createChaiseFilePreviews } from '@isrd-isi-edu/chaise/src/utils/ui-utils';
+import { sanitizeHTML, type SanitizeLevel } from '@isrd-isi-edu/chaise/src/utils/string-utils';
 
 type DisplayValueProps = {
   /**
@@ -32,10 +33,21 @@ type DisplayValueProps = {
    */
   styles?: object,
   /**
-   * Whether this is something that we're doing internally,
-   * or is based on annotation or user provided values.
-  */
-  internal?: boolean,
+   * DisplayValue always sanitizes the output (no scripts, event handlers, javascript: urls, or style tags).
+   * This prop sets how much else is kept.
+   *
+   * - 'strict' (default): also removes iframes, video/audio, form controls, file previews, and inline styles
+   *   other than text formatting (e.g. no positioning); formatting, links, images, and tooltips are kept.
+   *   Use it for labels and messages, e.g. names, titles, chips, menus, input values, column headers,
+   *   anything inside a tooltip, and messages built in code.
+   *
+   * - 'relaxed': keeps those. Only use it when both are true:
+   *   - the value is shown in the page body, e.g. column values, related or page markdown, inline comments,
+   *     page instructions, banner, footer, help pages, and previews.
+   *   - it comes from annotations, data, or files, and never from the url or a message built in code.
+   *   If unsure, ask whether an admin's `:::iframe` or `:::filePreview` would work in that spot today.
+   */
+  sanitize?: SanitizeLevel,
   /**
    * set the wrapper element that should be used.
    * if not defined, we will use a span.
@@ -53,6 +65,7 @@ const DisplayValue = ({
   specialNullEmpty,
   className,
   styles,
+  sanitize = 'strict',
   as = 'span',
   props
 }: DisplayValueProps): JSX.Element => {
@@ -106,7 +119,8 @@ const DisplayValue = ({
       <Wrapper
         ref={spanRef}
         style={styles}
-        dangerouslySetInnerHTML={{ __html: value.value }}
+        // the HTML can come from data, annotations, urls, or messages, so it must be sanitized
+        dangerouslySetInnerHTML={{ __html: sanitizeHTML(value.value, { sanitize }) }}
         className={usedClassName}
         // for foreign-key inputs display value
         contentEditable={false}
@@ -128,6 +142,7 @@ export default memo(DisplayValue, (prevProps, nextProps) => {
     prevProps.addClass === nextProps.addClass &&
     prevProps.className === nextProps.className &&
     prevProps.specialNullEmpty === nextProps.specialNullEmpty &&
+    prevProps.sanitize === nextProps.sanitize &&
     prevProps.as === nextProps.as &&
     prevProps.styles === nextProps.styles &&
     prevProps.props === nextProps.props

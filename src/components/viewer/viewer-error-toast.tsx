@@ -27,7 +27,7 @@ const ViewerErrorToast = ({ viewerError }: ViewerErrorToastProps) => {
     <div className='viewer-error-overlay'>
       <Alert variant='danger' className='viewer-error-message'>
         <div>
-          <DisplayValue value={{ isHTML: true, value: viewerError.message }} internal />
+          <DisplayValue value={{ isHTML: true, value: viewerError.message }} />
         </div>
         {hasSubMessage && (
           <>

@@ -402,7 +402,7 @@ const FormRow = ({
     <div className={`form-inputs-row${isActiveForm ? ' highlighted-row' : ''}${hasInlineComment ? ' with-inline-tooltip' : ''}`} ref={container}>
       {hasInlineComment &&
         <div className='inline-comment-row'>
-          <div className='inline-tooltip inline-tooltip-sm'><DisplayCommentValue comment={columnModel.column.comment} /></div>
+          <div className='inline-tooltip inline-tooltip-sm'><DisplayCommentValue sanitize='relaxed' comment={columnModel.column.comment} /></div>
           {forms.length > 1 && <hr />}
         </div>
       }

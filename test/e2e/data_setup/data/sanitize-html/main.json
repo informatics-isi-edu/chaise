@@ -1,0 +1,10 @@
+[
+  {
+    "id": "1",
+    "title": "one",
+    "md_iframe": "::: iframe [Cap & more](about:blank){caption-link=\"https://example.com/cap\" caption-link-attrs=download fullscreen-target=_blank} \n:::",
+    "md_attr": "[link](https://example.com/page){onclick=\"window.zz=1\" data-test=kept}",
+    "uri": "https://example.com/file.txt",
+    "filename": "<u>zz<u>.txt"
+  }
+]

@@ -296,7 +296,11 @@ The rules that should be followed while writing code.
 
 - Before implementing your special component take a look at `components` folder and see if any of the existing reusable components can satisfy your case. The following are list of more common components that we have:
  - `AppWrapper`: Wrapper for all the chaise-like application. Refer to [this section](#structure-of-an-app) for more information.
- - `DisplayValue`: This component can be used to inject HTML content into the DOM. Use this component instead of `dangerouslySetInnerHTML`.
+ - `DisplayValue`: This component can be used to inject HTML content into the DOM. Use this component instead of `dangerouslySetInnerHTML`. It always sanitizes the HTML (no scripts, event handlers, `javascript:` URLs, or style tags). Its `sanitize` prop sets how much else is kept:
+   - `'strict'` (default): also removes iframes, video/audio, form controls, file previews, and inline styles other than text formatting (no positioning or sizing), while keeping formatting, links, images, and tooltips. Use it for labels and messages, such as names, titles, chips, menus, input values, column headers, anything inside a tooltip, and messages built in code.
+   - `'relaxed'`: keeps those. Only use it when the value is shown in the page body (column values, related or page markdown, inline comments, page instructions, banner, footer, help pages, previews) and comes from annotations, data, or files, never from the URL or a message built in code. If unsure, ask whether an admin's `:::iframe` or `:::filePreview` would work in that spot today.
+   - When building HTML outside of React, use `sanitizeHTML(html, { sanitize })` from `utils/string-utils` with the same rule (also strict by default).
+ - `DisplayCommentValue`: Display the `comment` of a table, column, or facet coming from ERMrestJS. It uses `DisplayValue` and takes the same `sanitize` prop: use `'relaxed'` for comments shown inline in the page body, and leave it off for tooltips.
  - `ChaiseTooltip`: Display toolips for elements.
  - `ClearInputBtn`: A clear button that should be attached to all inputs on the page.
  - `CondWrapper`: Can be used to conditionally add wrappers to another component.

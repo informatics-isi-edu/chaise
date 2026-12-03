@@ -1,0 +1,85 @@
+{
+  "schema_name": "sanitize-html",
+  "tables": {
+    "main": {
+      "comment": "Values with markup in markdown containers, attributes and filenames, to test that rendered HTML is escaped and sanitized.",
+      "kind": "table",
+      "keys": [
+        {
+          "unique_columns": ["id"]
+        }
+      ],
+      "foreign_keys": [],
+      "table_name": "main",
+      "schema_name": "sanitize-html",
+      "column_definitions": [
+        {
+          "name": "id",
+          "nullok": false,
+          "type": {
+            "typename": "text"
+          }
+        },
+        {
+          "name": "title",
+          "nullok": true,
+          "type": {
+            "typename": "text"
+          }
+        },
+        {
+          "name": "md_iframe",
+          "nullok": true,
+          "type": {
+            "typename": "markdown"
+          }
+        },
+        {
+          "name": "md_attr",
+          "nullok": true,
+          "type": {
+            "typename": "markdown"
+          }
+        },
+        {
+          "name": "uri",
+          "nullok": true,
+          "type": {
+            "typename": "text"
+          },
+          "annotations": {
+            "tag:isrd.isi.edu,2017:asset": {
+              "url_pattern": "/hatrac/js/chaise/sanitize-html/{{{_uri.md5_hex}}}",
+              "filename_column": "filename",
+              "display": {
+                "detailed": {
+                  "file_preview": false
+                },
+                "compact": {
+                  "file_preview": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "filename",
+          "nullok": true,
+          "type": {
+            "typename": "text"
+          }
+        }
+      ],
+      "annotations": {
+        "tag:isrd.isi.edu,2016:visible-columns": {
+          "compact": ["id", "title"],
+          "detailed": ["id", "md_iframe", "md_attr", "uri"],
+          "entry": ["id", "uri"],
+          "filter": {
+            "and": [{ "source": "title" }]
+          }
+        }
+      }
+    }
+  }
+}

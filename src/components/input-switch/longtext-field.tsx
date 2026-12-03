@@ -194,7 +194,7 @@ const LongTextField = (props: InputFieldProps): JSX.Element => {
                 />
               </div>
               : <div className='md-preview chaise-input-control' data-provide='markdown' style={{ 'height': textAreaRef.current?.offsetHeight }}>
-                <div className='disabled-textarea'><DisplayValue addClass value={{ value: previewContent, isHTML: true }} /></div>
+                <div className='disabled-textarea'><DisplayValue sanitize='relaxed' addClass value={{ value: previewContent, isHTML: true }} /></div>
               </div>
             }
           </div>

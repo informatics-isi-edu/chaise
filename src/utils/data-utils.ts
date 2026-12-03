@@ -68,10 +68,8 @@ export function getDisplaynameInnerText(displayname: any) {
   if (!displayname.isHTML) {
     return displayname.value;
   }
-  let dummy = document.createElement('div'), res;
-  dummy.innerHTML = displayname.value;
-  res = dummy.innerText;
-  return res;
+  // DOMParser doesn't run scripts or load resources (unlike innerHTML on a detached element)
+  return new DOMParser().parseFromString(displayname.value, 'text/html').body.textContent ?? '';
 }
 
 /**

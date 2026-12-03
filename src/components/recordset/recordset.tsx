@@ -672,7 +672,7 @@ const RecordsetInner = ({
       <Title addLink={false} reference={initialReference} />
       {/* {!facetPanelOpen && <span className='version-info'>{titleVersion}</span>} */}
       {reference.comment && reference.comment.value  && reference.comment.displayMode === CommentDisplayModes.INLINE &&
-        <span className='inline-tooltip inline-tooltip-lg'><DisplayCommentValue comment={reference.comment} /></span>
+        <span className='inline-tooltip inline-tooltip-lg'><DisplayCommentValue sanitize='relaxed' comment={reference.comment} /></span>
       }
     </h1>
   ) : null;

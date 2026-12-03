@@ -82,6 +82,14 @@ export default class RecordsetLocators {
     return container.locator('.chiclets-container .filter-chiclet').nth(idx);
   }
 
+  static getFacetFilterTitle(facetFilter: Locator): Locator {
+    return facetFilter.locator('.filter-chiclet-title');
+  }
+
+  static getFacetFilterValue(facetFilter: Locator): Locator {
+    return facetFilter.locator('.filter-chiclet-value');
+  }
+
   static getClearAllFilters(container: Page | Locator): Locator {
     return container.locator('.clear-all-filters');
   }

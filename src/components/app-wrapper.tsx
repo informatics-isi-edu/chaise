@@ -125,13 +125,12 @@ const AppWrapperInner = ({
       (e: Event, element: HTMLAnchorElement) => {
         e.preventDefault();
 
-        const spinnerHTML = `
-        <div class="spinner-border spinner-border-sm" role="status">
-          <span class="visually-hidden">Loading...</span>
-        </div>
-      `;
-        //show spinner
-        element.innerHTML += spinnerHTML;
+        // show spinner (appended as a node, so the link content is not re-parsed)
+        const spinner = document.createElement('div');
+        spinner.className = 'spinner-border spinner-border-sm';
+        spinner.setAttribute('role', 'status');
+        spinner.innerHTML = '<span class="visually-hidden">Loading...</span>';
+        element.appendChild(spinner);
 
         // if same origin, verify authorization
         if (isSameOrigin(element.href)) {
@@ -156,10 +155,7 @@ const AppWrapperInner = ({
             })
             .finally(function () {
               // remove the spinner
-              element.innerHTML = element.innerHTML.slice(
-                0,
-                element.innerHTML.indexOf(spinnerHTML)
-              );
+              spinner.remove();
             });
         }
       }

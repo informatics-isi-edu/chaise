@@ -369,7 +369,7 @@ const FilePreview = ({
         <div className='file-preview-top-section'>
           {(value || addDownloadBtn) && (
             <div className='file-preview-download-btn'>
-              {value && <DisplayValue addClass value={value} />}
+              {value && <DisplayValue sanitize='relaxed' addClass value={value} />}
               {addDownloadBtn && downloadBtnCaption && (
                 <a href={url} download className={downloadBtnClassName}>
                   {downloadBtnCaption}
@@ -423,7 +423,7 @@ const FilePreview = ({
                   <>
                     {canShowRendered && isMarkdown && showMarkdownRendered ? (
                       <div className='file-preview-content file-preview-markdown'>
-                        <DisplayValue
+                        <DisplayValue sanitize='relaxed'
                           addClass
                           value={{
                             value: ConfigService.ERMrest.renderMarkdown(fileContent, false),

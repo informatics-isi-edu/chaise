@@ -1,0 +1,9 @@
+{
+    "setup": {
+        "schemaConfigurations": [
+            "record/sanitize-html.config.json"
+        ],
+        "schema": "sanitize-html"
+    },
+    "cleanup": true
+}

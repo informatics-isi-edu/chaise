@@ -781,7 +781,7 @@ const RecordeditInner = ({
    */
   const renderInstructions = () => {
     if (!instructions || !instructions.value) return;
-    return <DisplayValue as='div' className='page-instructions' addClass={instructions.isHTML} value={instructions} />;
+    return <DisplayValue sanitize='relaxed' as='div' className='page-instructions' addClass={instructions.isHTML} value={instructions} />;
   };
 
   const renderSubmitButton = () => {

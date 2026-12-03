@@ -225,7 +225,7 @@ const InputField = ({
     <div className={`${containerClasses} input-switch-container-${inputClassName}`} style={styles} onKeyDown={handleKeyDown}>
       {typeof children === 'function' ? children(field, onChange, showClear, clearInput, formInput) : children}
       {showError && error?.message &&
-        <DisplayValue internal as='span' className={`input-switch-error ${errorClass}`} value={{ isHTML: true, value: error.message }} />
+        <DisplayValue as='span' className={`input-switch-error ${errorClass}`} value={{ isHTML: true, value: error.message }} />
       }
     </div>
   );

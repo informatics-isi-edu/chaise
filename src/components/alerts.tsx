@@ -47,7 +47,7 @@ export const Alerts = (): JSX.Element => {
 
   const renderMessage = (alert: ChaiseAlert) => {
     if (typeof alert.message === 'string') {
-      return <DisplayValue internal value={{isHTML: true, value: alert.message}} />
+      return <DisplayValue value={{isHTML: true, value: alert.message}} />
     }
     return alert.message;
   }

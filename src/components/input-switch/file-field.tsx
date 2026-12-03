@@ -18,6 +18,7 @@ import { FileObject, RecordeditColumnModel } from '@isrd-isi-edu/chaise/src/mode
 import { isStringAndNotEmpty } from '@isrd-isi-edu/chaise/src/utils/type-utils';
 import { humanFileSize } from '@isrd-isi-edu/chaise/src/utils/input-utils';
 import { CLASS_NAMES } from '@isrd-isi-edu/chaise/src/utils/constants';
+import { escapeHTML } from '@isrd-isi-edu/chaise/src/utils/string-utils';
 
 type FileFieldProps = InputFieldProps & {
   /**
@@ -58,7 +59,7 @@ const FileField = (props: FileFieldProps): JSX.Element => {
 
         if (!validFileExtension) {
           addAlert(
-            `Invalid file extension for "${filename}". Valid file extensions are ${fileExtensions}`,
+            `Invalid file extension for "${escapeHTML(filename)}". Valid file extensions are ${fileExtensions}`,
             ChaiseAlertType.ERROR
           );
           // reset so re-selecting the same file still fires a change event
@@ -70,7 +71,7 @@ const FileField = (props: FileFieldProps): JSX.Element => {
       // reject empty files unless the asset column explicitly allows them via allow_empty_file
       if (props.columnModel.column.allowEmptyFile !== true && fileInput.files[0].size === 0) {
         addAlert(
-          `The selected file "${filename}" is empty (0 bytes). Empty files are not allowed.`,
+          `The selected file "${escapeHTML(filename)}" is empty (0 bytes). Empty files are not allowed.`,
           ChaiseAlertType.ERROR
         );
         // reset so re-selecting the same file still fires a change event
@@ -131,7 +132,7 @@ const FileField = (props: FileFieldProps): JSX.Element => {
         ref={ellipsisRef}
       >
         {isStringAndNotEmpty(fieldValue?.filename) ? (
-          <DisplayValue value={{ value: fieldValue.filename, isHTML: true }} />
+          <DisplayValue value={{ value: fieldValue.filename, isHTML: false }} />
         ) : (
           <span className='chaise-input-placeholder'>
             {props.placeholder ? props.placeholder : 'Select a file'}

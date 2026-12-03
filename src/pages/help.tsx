@@ -125,7 +125,7 @@ const HelpApp = (): JSX.Element => {
 
   const renderHelpPage = () => {
     if (!isComponentPage) {
-      return <DisplayValue value={{ isHTML: true, value: helpContent }} internal addClass />;
+      return <DisplayValue sanitize='relaxed' value={{ isHTML: true, value: helpContent }} addClass />;
     }
     switch (pageName) {
       case HELP_PAGES.MARKDOWN_HELP.location:
