@@ -27,7 +27,6 @@
       "date": null,
       "float4": { "aliases": [ "real" ] },
       "float8": { "aliases": [ "double precision" ] },
-      "numeric": null,
       "int2": { "aliases": [ "smallint" ] },
       "int4": { "aliases": [ "integer", "int" ] },
       "int8": { "aliases": [ "bigint" ] },
@@ -50,7 +49,6 @@
       "inet": null,
       "json": null,
       "oid": null,
-      "numeric": null,
       "text": {
           "regexps": [ "(text|character)( +varying)?( *[(][0-9]+[)])?$" ]
       },
