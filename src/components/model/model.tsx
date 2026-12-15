@@ -119,6 +119,19 @@ const DETAIL_LEVEL_LABELS: Record<ModelDetailLevel, string> = {
  */
 const NO_NEIGHBORS_MESSAGE = 'This table has no neighbors.';
 
+// TODO pick one: true shows the model scope as a radio list, false as the dropdown (scope-dropdown.tsx)
+const SCOPE_AS_LIST = true;
+
+/**
+ * the scope list's whole-catalog item; table ids are `schema:table`, so it can't collide with one
+ */
+const SCOPE_CATALOG_ID = 'all-tables';
+const SCOPE_CATALOG_LABEL = 'Catalog (all tables)';
+
+const SCOPE_DESCRIPTION =
+  'Choose to explore the whole catalog (i.e. all tables) or focus on a specific table ' +
+  'with its neighbors and relationships shown.';
+
 /**
  * the catalog id without its snapshot, for display: the title shows the snapshot on its own
  */
@@ -243,9 +256,19 @@ const ModelInner = (): JSX.Element => {
   // kept here rather than in the checklists, which unmount when the side panel is hidden
   const [schemaFilterText, setSchemaFilterText] = useState('');
   const [tableFilterText, setTableFilterText] = useState('');
+  const [scopeFilterText, setScopeFilterText] = useState('');
 
-  // every table in the catalog's diagram, for the scope dropdown; set once at load
+  // every table in the catalog's diagram, for the model scope; set once at load
   const [catalogTableIds, setCatalogTableIds] = useState<string[]>([]);
+
+  // the model scope's choices: the whole catalog first, then every table
+  const scopeItems = useMemo(
+    () => [
+      { id: SCOPE_CATALOG_ID, label: SCOPE_CATALOG_LABEL },
+      ...catalogTableIds.map((id) => ({ id, label: id })),
+    ],
+    [catalogTableIds]
+  );
 
   /*
    * the tables in the last committed layout: the legend lists only their kinds, and a failed
@@ -818,16 +841,33 @@ const ModelInner = (): JSX.Element => {
                 key: 'scope',
                 title: 'Model scope',
                 headerId: 'model-scope-label',
-                tooltip:
-                  'Choose to explore the whole catalog (i.e. all tables) or focus on a specific table ' +
-                  'with its neighbors and relationships shown.',
+                tooltip: SCOPE_DESCRIPTION,
                 body: (
-                  <ModelScopeDropdown
-                    labelId='model-scope-label'
-                    tableIds={catalogTableIds}
-                    focusTableId={focusTableId}
-                    onSelect={handleScopeSelect}
-                  />
+                  <>
+                    <div className='inline-tooltip model-panel-description'>{SCOPE_DESCRIPTION}</div>
+                    {SCOPE_AS_LIST ? (
+                      <ModelChecklist
+                        selection='single'
+                        labelId='model-scope-label'
+                        itemName='table'
+                        itemsName='tables'
+                        className='model-scope-checklist'
+                        items={scopeItems}
+                        selectedId={focusTableId ?? SCOPE_CATALOG_ID}
+                        onSelect={(id) => handleScopeSelect(id === SCOPE_CATALOG_ID ? null : id)}
+                        filterText={scopeFilterText}
+                        onFilterTextChange={setScopeFilterText}
+                        emptyMessage='No tables found.'
+                      />
+                    ) : (
+                      <ModelScopeDropdown
+                        labelId='model-scope-label'
+                        tableIds={catalogTableIds}
+                        focusTableId={focusTableId}
+                        onSelect={handleScopeSelect}
+                      />
+                    )}
+                  </>
                 ),
               })}
               {renderPanelSection({

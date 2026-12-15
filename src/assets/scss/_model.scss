@@ -286,10 +286,8 @@ $model-relation-backgrounds: (
       width: 100%;
       box-sizing: border-box;
 
+      // rows keep the facet lists' spacing (_check-list.scss)
       .chaise-checkbox {
-        height: auto;
-        margin: 0 0 2px;
-
         label {
           // needed for text-overflow:ellipsis to work inside a flex row
           min-width: 0;
@@ -298,13 +296,21 @@ $model-relation-backgrounds: (
     }
 
     .model-schemas-checklist .model-checklist {
-      // make sure 5 schemas can show up
-      max-height: 110px;
+      // 5 rows (22px + 7px gap each, _check-list.scss)
+      max-height: 145px;
     }
 
-    // a long table list scrolls on its own, so it doesn't push the other sections away
+    // a long list scrolls on its own, so it doesn't push the other sections away
     .model-tables-checklist .model-checklist {
       max-height: 50vh;
+    }
+
+    .model-scope-checklist .model-checklist {
+      max-height: 30vh;
+    }
+
+    .model-panel-description {
+      margin-bottom: 8px;
     }
   }
 

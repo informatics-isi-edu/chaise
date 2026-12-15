@@ -835,6 +835,32 @@ html {
         line-height: 1; // eventhough we're making it bigger, but make sure the whole icon doesn't go beyond the limit
       }
     }
+
+    // radios share the checkbox's box, colors and row styles: only round, with a dot instead of the check
+    input[type='radio'] {
+      & + label:before {
+        border-radius: 50%;
+      }
+
+      &:checked + label:after {
+        content: '';
+        top: calc((variables.$chaise-checkbox-height - 10px) / 2);
+        left: calc((variables.$chaise-checkbox-width - 10px) / 2);
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background-color: map.get(variables.$color-map, 'primary');
+      }
+
+      &:disabled:checked + label:after {
+        background-color: map.get(variables.$color-map, 'disabled');
+      }
+
+      // a radio with no checked radio in its group matches :indeterminate, which draws the checkbox's minus
+      &:not(:checked) + label:after {
+        content: none;
+      }
+    }
   }
 
   // ellipsis-text
