@@ -267,6 +267,11 @@ const AppWrapperInner = ({
     sweepStalePrefillEntries();
 
     const onError = (event: any) => {
+      /*
+       * harmless: the browser just delivers the remaining resize notifications next frame.
+       * react-flow's own observers trigger it while the model app's side panel is dragged.
+       */
+      if (typeof event.message === 'string' && event.message.startsWith('ResizeObserver loop')) return;
       logPerformanceError('navbar', event.error);
       dispatchError({ error: event.error });
     };

@@ -906,7 +906,7 @@ const RecordInner = ({
                     >
                       <div
                         onClick={toggleSidePanel}
-                        className='chaise-btn chaise-btn-tertiary show-toc-btn'
+                        className='chaise-btn chaise-btn-tertiary show-toc-btn show-side-panel-btn'
                       >
                         <span className='chaise-btn-icon chaise-icon chaise-sidebar-open'></span>
                         <span>Show side panel</span>

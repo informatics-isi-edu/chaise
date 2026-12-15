@@ -27,7 +27,7 @@ export default class ModelAppLocators {
   }
 
   static getTitle(page: Page): Locator {
-    return page.locator('.model-title h3');
+    return page.locator('.model-title h1');
   }
 
   static getPane(page: Page): Locator {
@@ -112,15 +112,15 @@ export default class ModelAppLocators {
   }
 
   static getToolbar(page: Page): Locator {
-    return page.locator('.model-toolbar');
+    return page.locator('.model-side-panel');
   }
 
   static getCollapsedToolbar(page: Page): Locator {
-    return page.locator('.model-toolbar-collapsed');
+    return page.locator('.model-show-side-panel');
   }
 
   static getHideSettingsButton(page: Page): Locator {
-    return ModelAppLocators.getToolbar(page).locator('.model-toolbar-header .chaise-sidebar-close');
+    return page.locator('.model-side-panel-header .chaise-sidebar-close');
   }
 
   static getShowSettingsButton(page: Page): Locator {
@@ -128,29 +128,14 @@ export default class ModelAppLocators {
   }
 
   /**
-   * @param label the row label, e.g. 'Detail' or 'Layout'
+   * the top-right menu with the notation, columns and layout choices
    */
-  static getToolbarRow(page: Page, label: string): Locator {
-    // the whole label, since a substring match would also find 'Mode' in 'Model scope'
-    return ModelAppLocators.getToolbar(page)
-      .locator('.model-toolbar-row')
-      .filter({ has: page.getByText(label, { exact: true }) });
-  }
-
-  static getDisplayModeDropdown(page: Page): Locator {
-    return ModelAppLocators.getToolbarRow(page, 'Mode').locator('.dropdown-toggle');
-  }
-
-  static getDetailDropdown(page: Page): Locator {
-    return ModelAppLocators.getToolbarRow(page, 'Detail').locator('.dropdown-toggle');
-  }
-
-  static getLayoutDropdown(page: Page): Locator {
-    return ModelAppLocators.getToolbarRow(page, 'Layout').locator('.dropdown-toggle');
+  static getDiagramOptionsDropdown(page: Page): Locator {
+    return page.locator('.model-diagram-options .dropdown-toggle');
   }
 
   /**
-   * the open dropdown menu is rendered in the toolbar, so query the page for the visible menu
+   * an item in whichever dropdown menu is open
    */
   static getDropdownOption(page: Page, text: string): Locator {
     return page.locator('.dropdown-menu.show .dropdown-item').filter({ hasText: text });
@@ -160,8 +145,12 @@ export default class ModelAppLocators {
     return page.locator('.model-remove-overlaps-btn');
   }
 
-  static getExportPdfButton(page: Page): Locator {
-    return page.locator('.model-export-pdf-btn');
+  static getExportDropdown(page: Page): Locator {
+    return page.locator('.model-export-menu .dropdown-toggle');
+  }
+
+  static getExportPdfOption(page: Page): Locator {
+    return page.locator('.model-export-menu-item-pdf');
   }
 
   /**

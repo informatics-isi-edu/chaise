@@ -27,11 +27,6 @@ $model-relation-backgrounds: (
     --#{$key}: #{map.get(variables.$color-map, $key)};
   }
 
-  // tighter space
-  @at-root .app-header-container > .alerts-container:empty {
-    padding: 0;
-  }
-
   // react-flow needs a concrete height on its parent, so the whole chain from
   // main-container down to the canvas must grow instead of sizing to content.
   .main-container {
@@ -43,6 +38,28 @@ $model-relation-backgrounds: (
 
     .footer-container {
       margin-left: 0 !important;
+    }
+  }
+
+  /*
+   * the side panel starts at 332px. split-view.tsx only sets the width once the panel is dragged,
+   * so the start comes from here and must match initialWidth in model.tsx
+   */
+  &.app-content-container .bottom-panel-container .side-panel-resizable.open-panel,
+  &.app-content-container .top-panel-container .top-flex-panel .top-left-panel.open-panel {
+    flex-basis: 332px;
+    min-width: 260px;
+  }
+
+  /*
+   * with the side panel open, keep chaise's gap after it (and pull the footer back across it),
+   * so the divider's hitbox (split-view.tsx) sits on that gap instead of on the canvas
+   */
+  .side-panel-resizable.open-panel ~ .main-container {
+    padding-left: variables.$main-alley !important;
+
+    .footer-container {
+      margin-left: variables.$main-alley * -1 !important;
     }
   }
 
@@ -62,8 +79,10 @@ $model-relation-backgrounds: (
     position: relative;
   }
 
-  // covers the diagram + toolbar during a relayout so nothing needs its own
-  // disabled state; the diagram stays visible (dimmed) underneath.
+  /*
+   * covers the diagram during a relayout; it stays visible (dimmed) underneath. the side
+   * panel stays usable, since relayout only applies the latest request.
+   */
   .model-loading-overlay {
     position: absolute;
     inset: 0;
@@ -173,108 +192,19 @@ $model-relation-backgrounds: (
     }
   }
 
-  // floating card treatment shared by the title and the toolbar, open or
-  // collapsed: white background, border, radius, shadow.
-  .model-title,
-  .model-toolbar-collapsed,
-  .model-toolbar {
+  // the record page's title area; the side panel's header lines up with the title's last line, like record's "Sections"
+  @include helpers.page-title-area;
+
+  /*
+   * the side panel (see split-view.tsx). its sections are recordset's facet panels
+   * (_faceting.scss); the panel scrolls as a whole.
+   */
+  .model-side-panel {
     box-sizing: border-box;
-    background: map.get(variables.$color-map, 'white');
-    border: 1px solid map.get(variables.$color-map, 'model-panel-border');
-    border-radius: 8px;
-    box-shadow: 0 2px 10px map.get(variables.$color-map, 'model-panel-shadow');
-  }
-
-  // the settings (open or collapsed) and the title, side by side
-  .model-top-left {
-    display: flex;
-    align-items: flex-start;
-    gap: 15px;
-    // the toolbar's max-height resolves against this; leaves room for the zoom controls
-    height: calc(100% - 85px);
-    // the empty space around the cards shouldn't block the canvas
-    pointer-events: none;
-
-    > * {
-      pointer-events: auto;
-    }
-  }
-
-  .model-title {
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-
-    h3 {
-      margin: 0;
-    }
-
-    .chaise-title-version-info {
-      font-size: 1rem;
-    }
-  }
-
-  .model-toolbar-collapsed,
-  .model-toolbar {
-    padding: 10px;
-    // they share a flex row with the title; a long title shouldn't squeeze them
-    flex-shrink: 0;
-  }
-
-  .model-toolbar {
-    width: 292px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    // the shared panel (.model-top-left) already leaves room for the zoom controls
-    max-height: 100%;
+    height: 100%;
+    padding: 10px 10px 0 0;
     overflow-y: auto;
     @include scrollbar.chaise-scrollbar-style;
-
-    // every section keeps its natural height except the tables checklist
-    > * {
-      flex: 0 0 auto;
-    }
-
-    .model-toolbar-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: -4px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid map.get(variables.$color-map, 'model-divider');
-    }
-
-    // ensure the hide settings button is properly aligned to the right.
-    .chaise-sidebar-open {
-      padding-right: 0;
-    }
-
-    .model-toolbar-title {
-      margin: 0;
-    }
-
-    .model-toolbar-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      width: 100%;
-
-      > label {
-        // fits the longest label, "Model scope" with its tooltip icon, on one line
-        flex: 0 0 100px;
-        margin: 0;
-        white-space: nowrap;
-      }
-
-      // action buttons (remove overlaps, export pdf) fill their own row
-      > button {
-        flex: 1 1 auto;
-        white-space: nowrap;
-      }
-    }
 
     // the toggle and the menu's size; the menu itself is a SimpleSearchDropdownMenu (_simple-search-dropdown.scss)
     .model-scope-dropdown {
@@ -307,7 +237,6 @@ $model-relation-backgrounds: (
 
     .chaise-dropdown.dropdown {
       display: block;
-      flex: 1 1 auto;
 
       .dropdown-toggle {
         width: 100%;
@@ -318,27 +247,13 @@ $model-relation-backgrounds: (
       }
     }
 
-    // sections are set apart by space and a full-width hairline above them, not boxes
-    .model-checklist-container {
-      // the negative margin bleeds the hairline across the toolbar's 10px padding
-      margin: 6px -10px 0;
-      padding: 12px 10px 0;
-      border-top: 1px solid map.get(variables.$color-map, 'model-divider');
-    }
-
-    .model-checklist-title {
-      text-align: center;
-      margin-bottom: 4px;
-    }
-
-    // same shape as the viewer's annotation-summary-row, sized for the toolbar
+    // same shape as the viewer's annotation-summary-row
     .model-checklist-summary {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       padding: 4px 0;
-      font-size: 12px;
 
       /*
        * flex centers the text's line box, which includes the font's larger space
@@ -350,9 +265,9 @@ $model-relation-backgrounds: (
       }
 
       .chaise-btn {
-        height: 25px;
-        min-width: 25px;
-        font-size: 0.9rem;
+        height: 27px;
+        min-width: 27px;
+        font-size: 1rem;
         padding: 2px 5px;
       }
     }
@@ -363,7 +278,6 @@ $model-relation-backgrounds: (
 
     .model-checklist-empty {
       text-align: center;
-      font-size: 12px;
       color: map.get(variables.$color-map, 'placeholder');
       padding: 6px 0;
     }
@@ -375,16 +289,10 @@ $model-relation-backgrounds: (
       .chaise-checkbox {
         height: auto;
         margin: 0 0 2px;
-        font-size: 12px;
 
         label {
           // needed for text-overflow:ellipsis to work inside a flex row
           min-width: 0;
-          /*
-           * the box is a 20px :before at top 0; facets center on it only because their text's
-           * line is also ~20px. matching it here keeps the smaller text centered on the box
-           */
-          line-height: variables.$chaise-checkbox-height;
         }
       }
     }
@@ -394,21 +302,9 @@ $model-relation-backgrounds: (
       max-height: 110px;
     }
 
-    /*
-     * the tables checklist is the flexible section: it takes whatever height
-     * is left under the toolbar's max-height (see .model-toolbar) and scrolls
-     */
-    .model-tables-checklist {
-      flex: 1 1 auto;
-      // below ~4 rows the list stops shrinking and the toolbar scrollbar takes over
-      min-height: 110px;
-      display: flex;
-      flex-direction: column;
-
-      .model-checklist {
-        flex: 1 1 auto;
-        min-height: 90px;
-      }
+    // a long table list scrolls on its own, so it doesn't push the other sections away
+    .model-tables-checklist .model-checklist {
+      max-height: 50vh;
     }
   }
 

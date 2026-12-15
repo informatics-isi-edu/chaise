@@ -2,6 +2,41 @@
 @use 'sass:map';
 @use 'variables';
 
+// the record page's title area, shared with the model app: a row with the snapshot line on the
+// left and the page buttons on the right, the title 20px below it, and the "show side panel"
+// button under the title while the side panel is hidden. include it in the app's container.
+// (line comments: sass would copy a block comment into every file that uses helpers)
+@mixin page-title-area {
+  .top-panel-container {
+    padding-bottom: 10px;
+
+    .top-flex-panel .top-right-panel {
+      .page-action-btns {
+        height: variables.$btn-height;
+        margin: 0;
+
+        > div {
+          display: flex;
+        }
+
+        .float-right .chaise-btn {
+          margin-left: 5px;
+        }
+      }
+
+      .title {
+        padding-top: 20px;
+      }
+
+      .show-side-panel-btn {
+        margin-top: 10px;
+        padding-left: 2px;
+        padding-bottom: 0;
+      }
+    }
+  }
+}
+
 @mixin border-radius($radius: $border-radius, $fallback-border-radius: false) {
   @if $fallback-border-radius != false {
     border-radius: $fallback-border-radius;

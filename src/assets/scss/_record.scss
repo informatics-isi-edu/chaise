@@ -1,28 +1,14 @@
 @use 'sass:map';
+@use 'helpers';
 @use 'variables';
 
 .record-container {
-  .top-panel-container {
-    padding-bottom: 10px;
+  @include helpers.page-title-area;
 
+  .top-panel-container {
     .top-flex-panel {
       .top-right-panel {
-        .page-action-btns {
-          height: variables.$btn-height;
-          margin: 0;
-
-          >div {
-            display: flex;
-          }
-
-          .float-right .chaise-btn {
-            margin-left: 5px;
-          }
-        }
-
         .title {
-          padding-top: 20px;
-
           #page-subtitle {
             margin: 5px 0px;
           }
@@ -50,12 +36,6 @@
         }
 
         // end .title
-
-        .show-toc-btn {
-          margin-top: 10px;
-          padding-left: 2px;
-          padding-bottom: 0px;
-        }
       }
 
       // end .top-right-panel

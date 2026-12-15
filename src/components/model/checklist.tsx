@@ -24,7 +24,6 @@ export interface ModelChecklistItem {
 }
 
 interface ModelChecklistProps {
-  title: string;
   /**
    * singular and plural nouns for the items (e.g. 'table', 'tables'), used in the
    * summary line, search placeholder and button tooltips
@@ -42,7 +41,7 @@ interface ModelChecklistProps {
   /**
    * when onFilterTextChange is given, a search box filters the listed items once
    * there are at least MIN_ITEMS_FOR_SEARCH of them. the text is owned by the
-   * parent so it survives this list unmounting with the toolbar.
+   * parent so it survives this list unmounting with the side panel.
    */
   filterText?: string;
   onFilterTextChange?: (filterText: string) => void;
@@ -80,7 +79,6 @@ const ModelChecklistRow = ({ item, checked, onToggle }: ModelChecklistRowProps):
  * viewer's annotation list.
  */
 const ModelChecklist = ({
-  title,
   itemName,
   itemsName,
   items,
@@ -178,7 +176,6 @@ const ModelChecklist = ({
 
   return (
     <div className={`model-checklist-container${className ? ` ${className}` : ''}`}>
-      <div className='model-checklist-title'>{title}</div>
       {/* same markup as the viewer's annotation search, which also filters as you type */}
       {showSearch && onFilterTextChange && (
         <div className='model-checklist-search chaise-search-box chaise-input-group'>

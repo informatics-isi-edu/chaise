@@ -65,7 +65,7 @@ const ModelScopeDropdown = ({ labelId, tableIds, focusTableId, onSelect }: Model
 
   /*
    * the menu is mounted by the time this runs, but popper hasn't placed it yet: it still
-   * overflows the settings panel, and a plain focus() would scroll the panel sideways
+   * overflows the side panel, and a plain focus() would scroll the panel sideways
    */
   useEffect(() => {
     if (show) searchInputRef.current?.focus({ preventScroll: true });

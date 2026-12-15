@@ -90,7 +90,7 @@ test.describe('Model app', () => {
     });
 
     await test.step('names detail hides all columns', async () => {
-      await ModelAppLocators.getDetailDropdown(page).click();
+      await ModelAppLocators.getDiagramOptionsDropdown(page).click();
       await ModelAppLocators.getDropdownOption(page, 'Table names').click();
       await ModelAppLocators.waitForLayoutSettled(page);
 
@@ -99,7 +99,7 @@ test.describe('Model app', () => {
     });
 
     await test.step('keys + foreign keys detail shows fk columns', async () => {
-      await ModelAppLocators.getDetailDropdown(page).click();
+      await ModelAppLocators.getDiagramOptionsDropdown(page).click();
       await ModelAppLocators.getDropdownOption(page, 'Keys + foreign keys').click();
       await ModelAppLocators.waitForLayoutSettled(page);
 
@@ -115,7 +115,7 @@ test.describe('Model app', () => {
     });
 
     await test.step('all columns detail shows everything', async () => {
-      await ModelAppLocators.getDetailDropdown(page).click();
+      await ModelAppLocators.getDiagramOptionsDropdown(page).click();
       await ModelAppLocators.getDropdownOption(page, 'All columns').click();
       await ModelAppLocators.waitForLayoutSettled(page);
 
@@ -205,7 +205,7 @@ test.describe('Model app', () => {
     });
 
     await test.step('layout algorithm switch', async () => {
-      await ModelAppLocators.getLayoutDropdown(page).click();
+      await ModelAppLocators.getDiagramOptionsDropdown(page).click();
       await ModelAppLocators.getDropdownOption(page, 'Radial').click();
       await ModelAppLocators.waitForLayoutSettled(page);
 
@@ -233,7 +233,7 @@ test.describe('Model app', () => {
     });
 
     await test.step('erd display mode swaps edge markers', async () => {
-      await ModelAppLocators.getDisplayModeDropdown(page).click();
+      await ModelAppLocators.getDiagramOptionsDropdown(page).click();
       await ModelAppLocators.getDropdownOption(page, 'ERD-like').click();
       // mode change re-runs the layout (see the settings-change effect)
       await ModelAppLocators.waitForLayoutSettled(page);
@@ -246,7 +246,7 @@ test.describe('Model app', () => {
         .soft(ModelAppLocators.getEdgePath(page, MAIN_FK1))
         .toHaveAttribute('marker-end', /erd-marker/);
 
-      await ModelAppLocators.getDisplayModeDropdown(page).click();
+      await ModelAppLocators.getDiagramOptionsDropdown(page).click();
       await ModelAppLocators.getDropdownOption(page, 'Simplified').click();
       await ModelAppLocators.waitForLayoutSettled(page);
       await expect
@@ -271,14 +271,16 @@ test.describe('Model app', () => {
 
     await test.step('catalog', async () => {
       await deleteDownloadedFiles([`${DOWNLOAD_FOLDER}/model.pdf`]);
-      await clickAndVerifyDownload(ModelAppLocators.getExportPdfButton(page), 'model.pdf');
+      await ModelAppLocators.getExportDropdown(page).click();
+      await clickAndVerifyDownload(ModelAppLocators.getExportPdfOption(page), 'model.pdf');
     });
 
     await test.step('focus mode', async () => {
       await page.goto(`${baseURL}/${APP_NAMES.MODEL}/#${catalogId}/model-test-focus-mode:focus`);
       await ModelAppLocators.waitForLayoutSettled(page);
       await expect.soft(ModelAppLocators.getLegend(page)).toBeVisible();
-      await clickAndVerifyDownload(ModelAppLocators.getExportPdfButton(page), 'model.pdf');
+      await ModelAppLocators.getExportDropdown(page).click();
+      await clickAndVerifyDownload(ModelAppLocators.getExportPdfOption(page), 'model.pdf');
     });
   });
 

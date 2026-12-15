@@ -1,3 +1,4 @@
+import '@isrd-isi-edu/chaise/src/assets/scss/_faceting.scss';
 import '@isrd-isi-edu/chaise/src/assets/scss/_model.scss';
 import '@xyflow/react/dist/style.css';
 
@@ -13,9 +14,11 @@ import {
   useReactFlow,
   type NodeMouseHandler,
 } from '@xyflow/react';
+import Accordion from 'react-bootstrap/Accordion';
 import Dropdown from 'react-bootstrap/Dropdown';
 
 // components
+import FacetHeader from '@isrd-isi-edu/chaise/src/components/faceting/facet-header';
 import ModelChecklist from '@isrd-isi-edu/chaise/src/components/model/checklist';
 import ErdMarkerDefs from '@isrd-isi-edu/chaise/src/components/model/marker-defs';
 import ModelRelationLegend from '@isrd-isi-edu/chaise/src/components/model/relation-legend';
@@ -25,6 +28,7 @@ import ModelTableNode from '@isrd-isi-edu/chaise/src/components/model/table-node
 import Footer from '@isrd-isi-edu/chaise/src/components/footer';
 import ChaiseSpinner from '@isrd-isi-edu/chaise/src/components/spinner';
 import ChaiseTooltip from '@isrd-isi-edu/chaise/src/components/tooltip';
+import SplitView from '@isrd-isi-edu/chaise/src/components/split-view';
 import TitleVersion from '@isrd-isi-edu/chaise/src/components/title-version';
 
 // hooks
@@ -36,6 +40,7 @@ import {
   useRef,
   useState,
   type JSX,
+  type RefObject,
 } from 'react';
 import useAlert from '@isrd-isi-edu/chaise/src/hooks/alerts';
 import useError from '@isrd-isi-edu/chaise/src/hooks/error';
@@ -44,6 +49,7 @@ import useStateRef from '@isrd-isi-edu/chaise/src/hooks/state-ref';
 // models
 import type { Catalog } from '@isrd-isi-edu/ermrestjs/src/models/catalog';
 import { catalogToGraph, type ModelGraph } from '@isrd-isi-edu/chaise/src/models/model-app';
+import { CommentDisplayModes } from '@isrd-isi-edu/chaise/src/models/displayname';
 import { CustomError } from '@isrd-isi-edu/chaise/src/models/errors';
 
 // providers
@@ -72,7 +78,9 @@ import {
   type ModelEdgeModel,
   type ModelTableNodeModel,
 } from '@isrd-isi-edu/chaise/src/utils/model-utils';
+import { ID_NAMES } from '@isrd-isi-edu/chaise/src/utils/constants';
 import { updateHeadTitle } from '@isrd-isi-edu/chaise/src/utils/head-injector';
+import { MESSAGE_MAP } from '@isrd-isi-edu/chaise/src/utils/message-map';
 import { getCatalogId } from '@isrd-isi-edu/chaise/src/utils/uri-utils';
 import { windowRef } from '@isrd-isi-edu/chaise/src/utils/window-ref';
 import {
@@ -127,6 +135,25 @@ const BASE_LAYOUT_LABELS: Record<ModelBaseLayoutAlgorithm, string> = {
   [ModelBaseLayoutAlgorithm.MRTREE]: 'Mr. Tree',
   [ModelBaseLayoutAlgorithm.RADIAL]: 'Radial',
   [ModelBaseLayoutAlgorithm.RECTPACKING]: 'Rectangle Packing',
+};
+
+/**
+ * tooltip state for a dropdown toggle, so the tooltip hides while its menu is open
+ * (the same handling as the export menu in record and recordset)
+ */
+const useMenuTooltip = () => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [showTooltip, setShowTooltip] = useState(false);
+  return {
+    tooltipProps: {
+      show: showTooltip,
+      onToggle: (nextShow: boolean) => setShowTooltip(!isMenuOpen && nextShow),
+    },
+    onMenuToggle: (nextShow: boolean) => {
+      setIsMenuOpen(nextShow);
+      if (nextShow) setShowTooltip(false);
+    },
+  };
 };
 
 /**
@@ -200,7 +227,11 @@ const ModelInner = (): JSX.Element => {
 
   const [highlightedTableId, setHighlightedTableId] = useState<string | null>(null);
 
-  const [toolbarOpen, setToolbarOpen] = useState(true);
+  const [sidePanelOpen, setSidePanelOpen] = useState(true);
+  // the side panel's open sections; kept here so they survive hiding the panel
+  const [openSections, setOpenSections] = useState<string[]>(['scope', 'schemas', 'tables']);
+  const optionsMenuTooltip = useMenuTooltip();
+  const exportMenuTooltip = useMenuTooltip();
 
   const [allSchemas, setAllSchemas] = useState<string[]>([]);
 
@@ -209,7 +240,7 @@ const ModelInner = (): JSX.Element => {
   // unlike allSchemas this isn't rendered as-is.
   const [allTables, setAllTables] = useState<{ id: string; schema: string }[]>([]);
 
-  // kept here rather than in the checklists, which unmount when the toolbar collapses
+  // kept here rather than in the checklists, which unmount when the side panel is hidden
   const [schemaFilterText, setSchemaFilterText] = useState('');
   const [tableFilterText, setTableFilterText] = useState('');
 
@@ -495,7 +526,7 @@ const ModelInner = (): JSX.Element => {
         }
         addAlert(
           `Could not lay out the diagram with the "${BASE_LAYOUT_LABELS[algorithm]}" algorithm. ` +
-            'Try a different layout algorithm from the Layout dropdown.',
+            'Try a different layout from "Diagram options".',
           ChaiseAlertType.WARNING
         );
       }
@@ -704,13 +735,16 @@ const ModelInner = (): JSX.Element => {
    * chaise sets the height of bottom-panel-container in js, not css, so the
    * container chain (and with it the react-flow canvas) has no height until
    * the sensors are attached.
+   * attaching sizes the container right away. so attach again once the title area renders: the
+   * sensors would only catch it 200ms later, after react-flow has framed the first layout for
+   * the taller canvas.
    */
   useLayoutEffect(() => {
     const resizeSensors = attachContainerHeightSensors();
     return () => {
       resizeSensors?.forEach((rs) => rs.detach());
     };
-  }, []);
+  }, [isInitialized]);
 
 
   //-------------------  render logic:   --------------------//
@@ -720,251 +754,308 @@ const ModelInner = (): JSX.Element => {
     return <></>;
   }
 
+  const showSidePanel = isInitialized && sidePanelOpen;
+
+  /**
+   * one collapsible section of the side panel, with recordset's facet panel markup and look
+   * (_faceting.scss), header included.
+   * @param headerId id for the header, for controls that use it as their label
+   */
+  const renderPanelSection = ({ key, title, body, tooltip, headerId }: {
+    key: string, title: string, body: JSX.Element, tooltip?: string, headerId?: string
+  }) => (
+    <div className={`facet-item-container model-panel-section-${key}`}>
+      <Accordion.Item eventKey={key} className='facet-panel'>
+        <Accordion.Header className='facet-item-header' id={headerId}>
+          <FacetHeader
+            displayname={{ value: title, isHTML: false }}
+            comment={tooltip ? { value: tooltip, isHTML: false, displayMode: CommentDisplayModes.TOOLTIP } : null}
+            isLoading={false}
+            facetHasTimeoutError={false}
+            noConstraints={false}
+          />
+        </Accordion.Header>
+        <Accordion.Body>{body}</Accordion.Body>
+      </Accordion.Item>
+    </div>
+  );
+
+  /**
+   * one titled group of the diagram options menu. the check marks the current choice, and stays
+   * in the layout when hidden so the menu's width doesn't change with the choice.
+   */
+  function renderOptionsSection<T extends string>(
+    title: string, labels: Record<T, string>, current: T, onPick: (value: T) => void
+  ) {
+    return (
+      <>
+        <Dropdown.Header className='chaise-dropdown-header'>{title}</Dropdown.Header>
+        {(Object.keys(labels) as T[]).map((value) => (
+          <Dropdown.Item key={value} onClick={() => onPick(value)} aria-current={current === value ? 'true' : undefined}>
+            <span>{labels[value]}</span>
+            <span className={`fa-solid fa-check${current === value ? '' : ' invisible'}`} />
+          </Dropdown.Item>
+        ))}
+      </>
+    );
+  }
+
+  /**
+   * the resizable side panel, like recordset's facets. its content only exists while it's open.
+   */
+  const renderSidePanel = (leftRef: RefObject<HTMLDivElement | null>) => (
+    <div className={`side-panel-resizable ${showSidePanel ? 'open-panel' : 'close-panel'}`} ref={leftRef}>
+      {showSidePanel && (
+        <div className='side-panel-container model-side-panel'>
+          <div className='faceting-columns-container'>
+            <Accordion
+              className='panel-group'
+              activeKey={openSections}
+              alwaysOpen
+              onSelect={(keys) => setOpenSections(Array.isArray(keys) ? keys : [])}
+            >
+              {renderPanelSection({
+                key: 'scope',
+                title: 'Model scope',
+                headerId: 'model-scope-label',
+                tooltip:
+                  'Choose to explore the whole catalog (i.e. all tables) or focus on a specific table ' +
+                  'with its neighbors and relationships shown.',
+                body: (
+                  <ModelScopeDropdown
+                    labelId='model-scope-label'
+                    tableIds={catalogTableIds}
+                    focusTableId={focusTableId}
+                    onSelect={handleScopeSelect}
+                  />
+                ),
+              })}
+              {renderPanelSection({
+                key: 'schemas',
+                title: 'Schemas',
+                body: (
+                  <ModelChecklist
+                    itemName='schema'
+                    itemsName='schemas'
+                    className='model-schemas-checklist'
+                    items={schemaItems}
+                    checkedIds={visibleSchemas}
+                    onToggle={handleToggleSchema}
+                    onSetMany={handleSetManySchemas}
+                    filterText={schemaFilterText}
+                    onFilterTextChange={setSchemaFilterText}
+                    emptyMessage={focusTableId ? NO_NEIGHBORS_MESSAGE : 'No schemas found.'}
+                  />
+                ),
+              })}
+              {/* in neighbors mode the focus table is drawn but not listed, so the counts say "neighboring" */}
+              {renderPanelSection({
+                key: 'tables',
+                title: focusTableId ? 'Neighboring tables' : 'Tables',
+                body: (
+                  <ModelChecklist
+                    itemName={focusTableId ? 'neighboring table' : 'table'}
+                    itemsName={focusTableId ? 'neighboring tables' : 'tables'}
+                    className='model-tables-checklist'
+                    items={tableItems}
+                    checkedIds={visibleTableIds}
+                    onToggle={handleToggleTable}
+                    onSetMany={handleSetManyTables}
+                    filterText={tableFilterText}
+                    onFilterTextChange={setTableFilterText}
+                    emptyMessage={
+                      focusTableId && allTables.length === 0
+                        ? NO_NEIGHBORS_MESSAGE
+                        : 'No tables to show. Select a schema above.'
+                    }
+                  />
+                ),
+              })}
+            </Accordion>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  /**
+   * the diagram
+   */
+  const renderMainContainer = () => (
+    <div className='main-container'>
+      <div className='main-body'>
+        <div className='model-canvas'>
+          {!isInitialized ? (
+            <ChaiseSpinner />
+          ) : (
+            <>
+              <ErdMarkerDefs />
+              {isRelayouting && (
+                <div className='model-loading-overlay'>
+                  <ChaiseSpinner />
+                </div>
+              )}
+              <ReactFlow
+                nodes={displayNodes}
+                edges={displayEdges}
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onNodeClick={handleNodeClick}
+                onPaneClick={handlePaneClick}
+                // the default (Backspace) would delete the selected table from the diagram
+                deleteKeyCode={null}
+                fitView
+                nodesConnectable={false}
+                edgesReconnectable={false}
+                onlyRenderVisibleElements={true}
+                // default is 0.5, too shallow to fit a large catalog; fitView
+                // and manual zoom both get clamped by this
+                minZoom={0.05}
+              >
+                <Background />
+                {/* the legend sits beside the zoom buttons */}
+                <Panel position='bottom-left' className='model-bottom-left'>
+                  <Controls showInteractive={false} orientation='horizontal' />
+                  <ModelRelationLegend drawnTableIds={drawnTableIds} />
+                </Panel>
+
+                <MiniMap pannable zoomable />
+              </ReactFlow>
+            </>
+          )}
+        </div>
+      </div>
+      <Footer />
+    </div>
+  );
+
+  // the side panel's header (in the top panel) follows its width while it's dragged
+  const leftPartners: HTMLElement[] = [];
+  document.querySelectorAll('.model-container .top-left-panel').forEach((el) => leftPartners.push(el as HTMLElement));
+
   return (
     <div className='app-content-container model-container'>
-      {/* this is just for consistency with all apps (height logic needs it): */}
-      <div className='top-panel-container'></div>
-      <div className='bottom-panel-container'>
-        {/* this is just for consistency with all apps (css rules need it): */}
-        <div className='side-panel-resizable close-panel'></div>
-        <div className='main-container'>
-          <div className='main-body'>
-            <div className='model-canvas'>
-              {!isInitialized ? (
-                <ChaiseSpinner />
-              ) : (
-                <>
-                  <ErdMarkerDefs />
-                  {isRelayouting && (
-                    <div className='model-loading-overlay'>
-                      <ChaiseSpinner />
-                    </div>
-                  )}
-                  <ReactFlow
-                    nodes={displayNodes}
-                    edges={displayEdges}
-                    nodeTypes={nodeTypes}
-                    edgeTypes={edgeTypes}
-                    onNodesChange={onNodesChange}
-                    onEdgesChange={onEdgesChange}
-                    onNodeClick={handleNodeClick}
-                    onPaneClick={handlePaneClick}
-                    // the default (Backspace) would delete the selected table from the diagram
-                    deleteKeyCode={null}
-                    fitView
-                    nodesConnectable={false}
-                    edgesReconnectable={false}
-                    onlyRenderVisibleElements={true}
-                    // default is 0.5, too shallow to fit a large catalog; fitView
-                    // and manual zoom both get clamped by this
-                    minZoom={0.05}
-                  >
-                    <Background />
-                    {/* the legend sits beside the zoom buttons */}
-                    <Panel position='bottom-left' className='model-bottom-left'>
-                      <Controls showInteractive={false} orientation='horizontal' />
-                      <ModelRelationLegend drawnTableIds={drawnTableIds} />
-                    </Panel>
-                    {/* one panel for the settings and the title, so the title starts right after the settings, open or collapsed */}
-                    <Panel position='top-left' className='model-top-left'>
-                      {!toolbarOpen ? (
-                        <div className='model-toolbar-collapsed'>
-                          <ChaiseTooltip placement='bottom-start' tooltip='Click to show settings'>
-                            <button
-                              type='button'
-                              className='chaise-btn chaise-btn-tertiary'
-                              onClick={() => setToolbarOpen(true)}
-                            >
-                              <span className='chaise-btn-icon chaise-icon chaise-sidebar-open' />
-                              <span>Show settings</span>
-                            </button>
-                          </ChaiseTooltip>
-                        </div>
-                      ) : (
-                        <div className='model-toolbar'>
-                          <div className='model-toolbar-header'>
-                            <h3 className='model-toolbar-title'>Settings</h3>
-                            <ChaiseTooltip placement='bottom-start' tooltip='Click to hide settings'>
-                              <button
-                                type='button'
-                                className='chaise-btn chaise-btn-tertiary chaise-sidebar-open'
-                                onClick={() => setToolbarOpen(false)}
-                              >
-                                <span className='chaise-btn-icon chaise-icon chaise-sidebar-close' />
-                                <span>Hide settings</span>
-                              </button>
-                            </ChaiseTooltip>
-                          </div>
-                          <div className='model-toolbar-row'>
-                            <ChaiseTooltip
-                              placement='bottom-start'
-                              tooltip={
-                                'Choose to explore the whole catalog (i.e. all tables) or focus on a specific table ' +
-                                'with its neighbors and relationships shown.'
-                              }
-                            >
-                              <label id='model-scope-label' className='chaise-icon-for-tooltip'>Model scope</label>
-                            </ChaiseTooltip>
-                            <ModelScopeDropdown
-                              labelId='model-scope-label'
-                              tableIds={catalogTableIds}
-                              focusTableId={focusTableId}
-                              onSelect={handleScopeSelect}
-                            />
-                          </div>
-                          <div className='model-toolbar-row'>
-                            <label>Mode</label>
-                            <Dropdown
-                              className='chaise-dropdown'
-                              onSelect={(opt) => setDisplayMode(opt as ModelDisplayMode)}
-                            >
-                              <Dropdown.Toggle className='chaise-btn chaise-btn-secondary'>
-                                {DISPLAY_MODE_LABELS[displayMode]}
-                              </Dropdown.Toggle>
-                              <Dropdown.Menu>
-                                {Object.entries(DISPLAY_MODE_LABELS).map(([opt, label]) => (
-                                  <Dropdown.Item
-                                    key={opt}
-                                    eventKey={opt}
-                                    active={displayMode === opt}
-                                  >
-                                    {label}
-                                  </Dropdown.Item>
-                                ))}
-                              </Dropdown.Menu>
-                            </Dropdown>
-                          </div>
-                          <div className='model-toolbar-row'>
-                            <label>Detail</label>
-                            <Dropdown
-                              className='chaise-dropdown'
-                              onSelect={(opt) => setDetail(opt as ModelDetailLevel)}
-                            >
-                              <Dropdown.Toggle className='chaise-btn chaise-btn-secondary'>
-                                {DETAIL_LEVEL_LABELS[detail]}
-                              </Dropdown.Toggle>
-                              <Dropdown.Menu>
-                                {Object.entries(DETAIL_LEVEL_LABELS).map(([opt, label]) => (
-                                  <Dropdown.Item
-                                    key={opt}
-                                    eventKey={opt}
-                                    active={detail === opt}
-                                  >
-                                    {label}
-                                  </Dropdown.Item>
-                                ))}
-                              </Dropdown.Menu>
-                            </Dropdown>
-                          </div>
-                          <div className='model-toolbar-row'>
-                            <label>Layout</label>
-                            <Dropdown
-                              className='chaise-dropdown'
-                              onSelect={(opt) =>
-                                setBaseLayout(opt as ModelBaseLayoutAlgorithm)
-                              }
-                            >
-                              <Dropdown.Toggle className='chaise-btn chaise-btn-secondary'>
-                                {BASE_LAYOUT_LABELS[baseLayout]}
-                              </Dropdown.Toggle>
-                              <Dropdown.Menu>
-                                {Object.entries(BASE_LAYOUT_LABELS).map(([opt, label]) => (
-                                  <Dropdown.Item
-                                    key={opt}
-                                    eventKey={opt}
-                                    active={baseLayout === opt}
-                                  >
-                                    {label}
-                                  </Dropdown.Item>
-                                ))}
-                              </Dropdown.Menu>
-                            </Dropdown>
-                          </div>
-                          <div className='model-toolbar-row'>
-                            <ChaiseTooltip
-                              placement='bottom-start'
-                              tooltip='Spread out overlapping tables in the current layout.'
-                            >
-                              <button
-                                type='button'
-                                className='model-remove-overlaps-btn chaise-btn chaise-btn-secondary'
-                                onClick={handleRemoveOverlaps}
-                                // the overlay blocks the mouse, not the keyboard; this would replace the running layout
-                                disabled={isRelayouting}
-                              >
-                                <span className='chaise-btn-icon fa-solid fa-object-ungroup' />
-                                <span>Remove overlaps</span>
-                              </button>
-                            </ChaiseTooltip>
-                          </div>
-                          <div className='model-toolbar-row'>
-                            <ChaiseTooltip
-                              placement='bottom-start'
-                              tooltip='Download the current diagram as a PDF.'
-                            >
-                              <button
-                                type='button'
-                                className='model-export-pdf-btn chaise-btn chaise-btn-secondary'
-                                onClick={handleExportPdf}
-                                // like remove overlaps: the overlay doesn't stop the keyboard mid-layout
-                                disabled={isRelayouting}
-                              >
-                                <span className='chaise-btn-icon fa-solid fa-file-export' />
-                                <span>Export PDF</span>
-                              </button>
-                            </ChaiseTooltip>
-                          </div>
-                          <ModelChecklist
-                            title='Schemas'
-                            itemName='schema'
-                            itemsName='schemas'
-                            className='model-schemas-checklist'
-                            items={schemaItems}
-                            checkedIds={visibleSchemas}
-                            onToggle={handleToggleSchema}
-                            onSetMany={handleSetManySchemas}
-                            filterText={schemaFilterText}
-                            onFilterTextChange={setSchemaFilterText}
-                            emptyMessage={focusTableId ? NO_NEIGHBORS_MESSAGE : 'No schemas found.'}
-                          />
-                          {/* in neighbors mode the focus table is drawn but not listed, so the counts say "neighboring" */}
-                          <ModelChecklist
-                            title={focusTableId ? 'Neighboring tables' : 'Tables'}
-                            itemName={focusTableId ? 'neighboring table' : 'table'}
-                            itemsName={focusTableId ? 'neighboring tables' : 'tables'}
-                            className='model-tables-checklist'
-                            items={tableItems}
-                            checkedIds={visibleTableIds}
-                            onToggle={handleToggleTable}
-                            onSetMany={handleSetManyTables}
-                            filterText={tableFilterText}
-                            onFilterTextChange={setTableFilterText}
-                            emptyMessage={
-                              focusTableId && allTables.length === 0
-                                ? NO_NEIGHBORS_MESSAGE
-                                : 'No tables to show. Select a schema above.'
-                            }
-                          />
-                        </div>
-                      )}
-                      <div className='model-title'>
-                        <TitleVersion />
-                        <h3>
-                          Catalog {getDisplayCatalogId()} Data Model
-                          {focusTableId && <>: <code>{focusTableId}</code> and its neighbors</>}
-                        </h3>
-                      </div>
-                    </Panel>
-
-                    <MiniMap pannable zoomable />
-                  </ReactFlow>
-                </>
+      <div className='top-panel-container'>
+        {isInitialized && (
+          <div className='top-flex-panel'>
+            <div className={`top-left-panel ${showSidePanel ? 'open-panel' : 'close-panel'}`}>
+              <div className='panel-header model-side-panel-header'>
+                <div className='pull-left'>
+                  <h3 className='side-panel-heading'>Refine diagram</h3>
+                </div>
+                <div className='pull-right'>
+                  <ChaiseTooltip placement='bottom-start' tooltip='Click to hide the filter panel'>
+                    <button
+                      type='button'
+                      className='chaise-btn chaise-btn-tertiary'
+                      onClick={() => setSidePanelOpen(false)}
+                    >
+                      <span className='chaise-btn-icon chaise-icon chaise-sidebar-close' />
+                      <span>Hide panel</span>
+                    </button>
+                  </ChaiseTooltip>
+                </div>
+              </div>
+            </div>
+            {/* the record page's title area (helpers.page-title-area) */}
+            <div className='top-right-panel'>
+              <div className='page-action-btns'>
+                <div className='float-right'>
+                  <ChaiseTooltip placement='bottom' tooltip='Spread out overlapping tables in the current layout.'>
+                    <button
+                      type='button'
+                      className='model-remove-overlaps-btn chaise-btn chaise-btn-primary'
+                      onClick={handleRemoveOverlaps}
+                      // it would replace the running layout
+                      disabled={isRelayouting}
+                    >
+                      <span className='chaise-btn-icon fa-solid fa-object-ungroup' />
+                      <span>Remove overlaps</span>
+                    </button>
+                  </ChaiseTooltip>
+                  <Dropdown className='model-diagram-options chaise-dropdown' onToggle={optionsMenuTooltip.onMenuToggle}>
+                    <ChaiseTooltip
+                      placement='bottom'
+                      tooltip='Change how the diagram is drawn.'
+                      {...optionsMenuTooltip.tooltipProps}
+                    >
+                      <Dropdown.Toggle className='chaise-btn chaise-btn-primary'>
+                        <span className='chaise-btn-icon fa-solid fa-sliders' />
+                        <span>Diagram options</span>
+                      </Dropdown.Toggle>
+                    </ChaiseTooltip>
+                    <Dropdown.Menu align='end'>
+                      {renderOptionsSection('Notation', DISPLAY_MODE_LABELS, displayMode, setDisplayMode)}
+                      <Dropdown.Divider />
+                      {renderOptionsSection('Columns', DETAIL_LEVEL_LABELS, detail, setDetail)}
+                      <Dropdown.Divider />
+                      {renderOptionsSection('Layout', BASE_LAYOUT_LABELS, baseLayout, setBaseLayout)}
+                    </Dropdown.Menu>
+                  </Dropdown>
+                  <Dropdown className='model-export-menu chaise-dropdown' onToggle={exportMenuTooltip.onMenuToggle}>
+                    <ChaiseTooltip
+                      placement='bottom'
+                      tooltip={MESSAGE_MAP.tooltip.export}
+                      {...exportMenuTooltip.tooltipProps}
+                    >
+                      <Dropdown.Toggle
+                        className='chaise-btn chaise-btn-primary'
+                        // mid-layout, the export would mix the old diagram with the new focus and options
+                        disabled={isRelayouting}
+                      >
+                        <span className='chaise-btn-icon fa-solid fa-file-export' />
+                        <span>Export</span>
+                      </Dropdown.Toggle>
+                    </ChaiseTooltip>
+                    <Dropdown.Menu align='end'>
+                      <Dropdown.Item className='model-export-menu-item-pdf' onClick={handleExportPdf}>
+                        PDF
+                      </Dropdown.Item>
+                    </Dropdown.Menu>
+                  </Dropdown>
+                </div>
+                <div className='float-left'>
+                  <TitleVersion />
+                </div>
+              </div>
+              <div className='title model-title'>
+                <div className='title-container'>
+                  <h1 id='page-title'>
+                    Catalog {getDisplayCatalogId()} Data Model
+                    {focusTableId && <>: <code>{focusTableId}</code> and its neighbors</>}
+                  </h1>
+                </div>
+              </div>
+              {!sidePanelOpen && (
+                <div className='model-show-side-panel'>
+                  <ChaiseTooltip placement='top' tooltip='Click to show the filter panel'>
+                    <button
+                      type='button'
+                      className='chaise-btn chaise-btn-tertiary show-side-panel-btn'
+                      onClick={() => setSidePanelOpen(true)}
+                    >
+                      <span className='chaise-btn-icon chaise-icon chaise-sidebar-open' />
+                      <span>Show filter panel</span>
+                    </button>
+                  </ChaiseTooltip>
+                </div>
               )}
             </div>
           </div>
-          <Footer />
-        </div>
+        )}
       </div>
+      <SplitView
+        parentContainer={document.querySelector(`#${ID_NAMES.APP_ROOT}`) as HTMLElement}
+        left={renderSidePanel}
+        leftPartners={leftPartners}
+        right={renderMainContainer}
+        minWidth={260}
+        maxWidth={450}
+        initialWidth={332}
+        className='bottom-panel-container'
+      />
     </div>
   );
 };
