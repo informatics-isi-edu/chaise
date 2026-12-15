@@ -542,11 +542,11 @@
                 "tag:isrd.isi.edu,2018:citation": {
                     "template_engine": "handlebars",
                     "author_pattern": "{{#each entity_set_accommodation_inbound1}}{{this.rowName}}{{#unless @last}}, {{/unless}}{{/each}}({{{cnt_d_accommodation_inbound1}}})",
-                    "title_pattern": "{{title}}",
+                    "title_pattern": "{{title}} {{regexFindFirst description \"`[^`]+`\"}}: 50% off & {more}_v2",
                     "journal_pattern": "{{{entity_all_outbound_outbound1_outbound3.rowName}}}",
                     "year_pattern": "{{formatDate RCT 'YYYY'}}",
-                    "url_pattern": "{{website}}",
-                    "id_pattern": "{{id}}",
+                    "url_pattern": "{{website}}#{cite me}",
+                    "id_pattern": "{{id}}, v{1}",
                     "wait_for": ["entity_all_outbound_outbound1_outbound3", "cnt_d_accommodation_inbound1", "entity_set_accommodation_inbound1"]
                 },
                 "tag:isrd.isi.edu,2019:source-definitions": {

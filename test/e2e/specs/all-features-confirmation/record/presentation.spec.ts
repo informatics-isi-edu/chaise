@@ -73,8 +73,21 @@ const testParams: any = {
     // the table has history-capture: true
     hasVersionedLink: true,
     verifyVersionedLink: true,
-    citation: 'accommodation_inbound1 one, accommodation_inbound1 three, accommodation_inbound1 five(3). Sherathon Hotel. accommodation_outbound1_outbound3 one http://www.starwoodhotels.com/sheraton/index.html (' + moment().format('YYYY') + ').',
+    /**
+     * the title has a value with backticks (escaped by `{{x}}` in HTML) and LaTeX special characters,
+     * and the key and url have characters that are not allowed in BibTeX.
+     */
+    citation: 'accommodation_inbound1 one, accommodation_inbound1 three, accommodation_inbound1 five(3). Sherathon Hotel `Yes I Can!`: 50% off & {more}_v2. accommodation_outbound1_outbound3 one http://www.starwoodhotels.com/sheraton/index.html#{cite me} (' + moment().format('YYYY') + ').',
     // bibtextFile: '' // updated in test()
+    bibtexContent: [
+      '@article{2002__v_1_,',
+      'author = {accommodation\\_inbound1 one, accommodation\\_inbound1 three, accommodation\\_inbound1 five(3)},',
+      'title = {{Sherathon Hotel `Yes I Can!`: 50\\% off \\& \\textbraceleft{}more\\textbraceright{}\\_v2}},',
+      'journal = {accommodation\\_outbound1\\_outbound3 one},',
+      `year = {${moment().format('YYYY')}},`,
+      'URL = {http://www.starwoodhotels.com/sheraton/index.html#%7Bcite%20me%7D}',
+      '}'
+    ].join('\n'),
   },
   inline_columns: [
     {
