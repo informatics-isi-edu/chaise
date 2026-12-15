@@ -84,11 +84,13 @@ export async function clickNewTabLink(locator: Locator, forceNewTab?: boolean) {
  * @param locator the button that will be clicked
  * @param expectedFileName pass undefined if you don't want to test the actual file path and just test that something was downloaded.
  * @param waitCond if the page takes some time to trigger the download, add the proper wait condition.
+ * @param expectedContent if passed, the content of the downloaded file must be the same as this.
  */
 export async function clickAndVerifyDownload(
   locator: Locator,
   expectedFileName: string | undefined,
-  waitCond?: () => Promise<void>
+  waitCond?: () => Promise<void>,
+  expectedContent?: string
 ) {
   const downloadPromise = locator.page().waitForEvent('download');
   await locator.click();
@@ -105,6 +107,10 @@ export async function clickAndVerifyDownload(
 
   if (expectedFileName) {
     expect.soft(filename).toEqual(expectedFileName);
+  }
+
+  if (expectedContent !== undefined) {
+    expect.soft(fs.readFileSync(DOWNLOAD_FOLDER + '/' + filename, 'utf8')).toEqual(expectedContent);
   }
 
   await download.delete();

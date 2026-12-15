@@ -100,6 +100,10 @@ type ShareCiteModalParams = {
    * the location of the bibtext file so we can delete it after downloading it
    */
   bibtextFile?: string,
+  /**
+   * the expected content of the downloaded bibtex file (only checked when bibtextFile is passed)
+   */
+  bibtexContent?: string,
 }
 
 export const testShareCiteModal = async (page: Page, testInfo: TestInfo, params: ShareCiteModalParams) => {
@@ -184,7 +188,7 @@ export const testShareCiteModal = async (page: Page, testInfo: TestInfo, params:
   if (params.bibtextFile) {
     await test.step('should download the citation in BibTex format.', async () => {
       const btn = ModalLocators.getBibtex(shareCiteModal);
-      await clickAndVerifyDownload(btn, params.bibtextFile);
+      await clickAndVerifyDownload(btn, params.bibtextFile, undefined, params.bibtexContent);
     });
   }
 

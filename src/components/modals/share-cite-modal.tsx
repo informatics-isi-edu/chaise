@@ -17,6 +17,7 @@ import { LogService } from '@isrd-isi-edu/chaise/src/services/log';
 import $log from '@isrd-isi-edu/chaise/src/services/logger';
 
 // utils
+import { createBibtexContent } from '@isrd-isi-edu/chaise/src/utils/bibtex-utils';
 import { hasTrailingPeriod } from '@isrd-isi-edu/chaise/src/utils/string-utils';
 import { resolvePermalink } from '@isrd-isi-edu/chaise/src/utils/uri-utils';
 import { displayTimestamp, humanizeTimestamp } from '@isrd-isi-edu/chaise/src/utils/snapshot-utils';
@@ -149,14 +150,7 @@ const ShareCiteModal = ({
   const downloadFilename = `${refTable.name}_${tuple.uniqueId}`;
   let bibtexObjectURL;
   if (citationReady && citation.value) {
-    let bibtexContent = '@article{';
-    bibtexContent += (citation.value.id ? `${citation.value.id},\n` : `${downloadFilename},\n`);
-    if (citation.value.author) bibtexContent += `author = {${citation.value.author}},\n`;
-    if (citation.value.title) bibtexContent += `title = {${citation.value.title}},\n`;
-    bibtexContent += `journal = {${citation.value.journal}},\n`;
-    bibtexContent += `year = {${citation.value.year}},\n`;
-    bibtexContent += `URL = {${citation.value.url}}\n}`;
-
+    const bibtexContent = createBibtexContent(citation.value, downloadFilename);
     const bibtexBlob = new Blob([bibtexContent], { type: 'text/plain' });
     // set downloadURL for ng-href attribute
     bibtexObjectURL = URL.createObjectURL(bibtexBlob);
