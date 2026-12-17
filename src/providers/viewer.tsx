@@ -1565,11 +1565,14 @@ export default function ViewerProvider({
         ViewerAnnotationService.removeSVG({ svgID: annot.svgID });
       }
 
+      /**
+       * close the current panel if it's open.
+       * this must happen before removing it from the list, as it reads the annotation by index.
+       */
+      closeAnnotationForm();
+
       // remove from the list
       setAnnotationModels((prev) => prev.filter((_, i) => i !== index));
-
-      // close the current panel if it's open
-      closeAnnotationForm();
 
     }).catch((error: any) => {
       dispatchError({ error, isDismissible: true });

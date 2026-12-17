@@ -707,6 +707,9 @@ const testFacetWithinFacet = (
             if (Array.isArray(secondLevelProps.selectDateTime) && secondLevelProps.selectDateTime.length > 0) {
               await test.step('selecting datetime facet(s)', async () => {
                 for await (const item of secondLevelProps.selectDateTime!) {
+                  // a pending reload of the facet would reset the inputs to its min/max after we type
+                  await expect.soft(RecordsetLocators.getFacetSpinner(popupFacetEl)).not.toBeVisible();
+
                   const rangeInputs = RecordsetLocators.getFacetRangeTimestampInputs(popupFacetEl);
                   await clearRangeInput(rangeInputs.minDateInput);
                   await clearRangeInput(rangeInputs.minTimeInput, true);
@@ -719,8 +722,8 @@ const testFacetWithinFacet = (
                   }
 
                   if (item.max) {
-                    await fillRangeInput(rangeInputs.minDateInput, item.max.date);
-                    await fillRangeInput(rangeInputs.minTimeInput, item.max.time);
+                    await fillRangeInput(rangeInputs.maxDateInput, item.max.date);
+                    await fillRangeInput(rangeInputs.maxTimeInput, item.max.time);
                   }
 
                   await rangeInputs.submit.click();

@@ -24,7 +24,7 @@ Avoid bare `npm install` for setup since it can modify `package-lock.json` unint
 All tests are Playwright E2E using Chromium. Tests require a deployed build (`make deploy`) and a running ERMrest backend.
 
 ```bash
-make testparallel       # Run all 4 parallel test configurations (standard CI target)
+make testparallel       # Run all 5 parallel test configurations (standard CI target)
 
 # Run specific app test suites (sequential):
 make testrecordset
@@ -41,7 +41,7 @@ make testmodel
 npx playwright test --project=chromium --config test/e2e/specs/all-features/recordset/presentation.config.ts
 ```
 
-Parallel test configs are under `test/e2e/specs/{all-features,all-features-confirmation,default-config,delete-prohibited}/playwright.config.ts`.
+Parallel test configs are under `test/e2e/specs/{all-features,all-features-confirmation,default-config,delete-prohibited,model-app}/playwright.config.ts`.
 
 ## Using a Local ERMrestJS
 

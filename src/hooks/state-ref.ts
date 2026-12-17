@@ -1,5 +1,4 @@
-
-import { useRef, useState, SetStateAction, Dispatch, useEffect } from 'react';
+import { useCallback, useRef, useState, SetStateAction, Dispatch } from 'react';
 
 type ReadOnlyRefObject<T> = {
   readonly current: T;
@@ -16,18 +15,30 @@ type UseStateRef = {
  * This is useful for places that we want to use the state variable outside of
  * React lifecycle and want to ensure using the latest value. For example
  * in async calls that are outside of React (flow-control for example).
+ *
+ * The reference is updated by the setter itself, so it holds the latest value right away,
+ * and might be ahead of the state variable until React re-renders. Use the state variable
+ * while rendering, and the reference in callbacks.
+ *
+ * NOTE: functions passed to the setter are called right away (with the reference value). So
+ * - errors that they throw are thrown to the caller (and not during render).
+ * - they shouldn't call the same setter, as that update would be lost.
  */
 const useStateRef: UseStateRef = <S>(initialState?: S | (() => S)) => {
   const [state, setState] = useState(initialState);
   const ref = useRef(state);
 
-  /**
-   * This will make sure the reference always has the latest used state variable
-   */
-  // eslint-disable-next-line react-hooks/refs
-  ref.current = state;
+  // must be stable just like React's setter, since setters are used in dependency arrays
+  const setStateAndRef = useCallback((value: SetStateAction<S | undefined>) => {
+    const next =
+      typeof value === 'function'
+        ? (value as (prev: S | undefined) => S | undefined)(ref.current)
+        : value;
+    ref.current = next;
+    setState(next);
+  }, []);
 
-  return [state, setState, ref];
+  return [state, setStateAndRef, ref];
 };
 
 export default useStateRef;
