@@ -39,6 +39,8 @@ import { RecordeditNotifyActions } from '@isrd-isi-edu/chaise/src/models/events'
 
 // providers
 import AlertsProvider, { ChaiseAlertType } from '@isrd-isi-edu/chaise/src/providers/alerts';
+import FkChangeProvider from '@isrd-isi-edu/chaise/src/providers/fk-change';
+import FkChangeReview, { FkChangeFieldset, FkChangeLock } from '@isrd-isi-edu/chaise/src/components/recordedit/fk-change-review';
 import RecordeditProvider from '@isrd-isi-edu/chaise/src/providers/recordedit';
 
 // services
@@ -1012,7 +1014,7 @@ const RecordeditInner = ({
 
   return (
     <div className='recordedit-container app-content-container'>
-      {formProviderInitialized && <FormProvider {...methods}>
+      {formProviderInitialized && <FormProvider {...methods}><FkChangeProvider><FkChangeLock>
         {renderSpinner()}
         <div className='top-panel-container'>
           {/* recordedit level alerts */}
@@ -1023,8 +1025,10 @@ const RecordeditInner = ({
             <div className='top-right-panel'>
               <div className='recordedit-title-container title-container meta-icons'>
                 {!resultsetProps && <div className='recordedit-title-buttons title-buttons'>
-                  {renderSubmitButton()}
-                  {renderBulkDeleteButton()}
+                  <FkChangeFieldset>
+                    {renderSubmitButton()}
+                    {renderBulkDeleteButton()}
+                  </FkChangeFieldset>
                 </div>}
                 <h1 id='page-title'>{renderTitle()}</h1>
                 {/* the instructions describe the form, so they're not shown on the resultset page */}
@@ -1034,83 +1038,86 @@ const RecordeditInner = ({
                 {/* NOTE: required-info used in testing for reseting cursor position when testing tooltips */}
                 <span className='required-info'><span className='text-danger'><b>*</b></span> indicates required field</span>
                 <div className='add-forms chaise-input-group'>
-                  {appMode === appModes.EDIT ?
-                    <ChaiseTooltip tooltip='Reload the page to show the initial forms.' placement='bottom-end'>
-                      <button id='recordedit-reset' className='chaise-btn chaise-btn-secondary' onClick={onResetClick} type='button'>
-                        <span className='chaise-btn-icon fa-solid fa-undo'></span>
-                        <span>Reset</span>
-                      </button>
-                    </ChaiseTooltip>
-                    :
-                    <>
-                      <div className='chaise-input-group'>
-                        <span className='chaise-input-group-prepend'>
-                          <div className='chaise-input-group-text chaise-input-group-text-sm'>Qty</div>
-                        </span>
-                        <input
-                          id='copy-rows-input'
-                          ref={copyFormRef}
-                          type='number'
-                          className='chaise-input-control chaise-input-control-sm add-rows-input'
-                          placeholder='1'
-                          min='1'
-                          max='200'
-                        />
-                        <span className='chaise-input-group-append'>
+                  <FkChangeFieldset>
+                    {appMode === appModes.EDIT ?
+                      <ChaiseTooltip tooltip='Reload the page to show the initial forms.' placement='bottom-end'>
+                        <button id='recordedit-reset' className='chaise-btn chaise-btn-secondary' onClick={onResetClick} type='button'>
+                          <span className='chaise-btn-icon fa-solid fa-undo'></span>
+                          <span>Reset</span>
+                        </button>
+                      </ChaiseTooltip>
+                      :
+                      <>
+                        <div className='chaise-input-group'>
+                          <span className='chaise-input-group-prepend'>
+                            <div className='chaise-input-group-text chaise-input-group-text-sm'>Qty</div>
+                          </span>
+                          <input
+                            id='copy-rows-input'
+                            ref={copyFormRef}
+                            type='number'
+                            className='chaise-input-control chaise-input-control-sm add-rows-input'
+                            placeholder='1'
+                            min='1'
+                            max='200'
+                          />
+                          <span className='chaise-input-group-append'>
+                            <ChaiseTooltip
+                              tooltip={
+                                allFormDataLoaded ?
+                                  'Duplicate rightmost form the specified number of times.' :
+                                  'Waiting for some columns to properly load.'
+                              }
+                              placement='bottom-end'
+                            >
+                              <button
+                                id='copy-rows-submit'
+                                className='chaise-btn chaise-btn-sm chaise-btn-secondary center-block'
+                                onClick={() => {
+                                  setShowCloneSpinner(true);
+                                  // adding setTimeout to allow the spinner to show before calling addForms
+                                  setTimeout(() => {
+                                    setAddFormsEffect(true);
+                                  });
+                                }}
+                                type='button'
+                                disabled={!allFormDataLoaded}
+                              >
+                                <span>Clone</span>
+                              </button>
+                            </ChaiseTooltip>
+                          </span>
+                        </div>
+                        {bulkForeignKeyRecordsetProps &&
+                          // only show bulk foreign key modal button if we started with a bulk foreing key picker
+                          // bulkForeignKeyRecordsetProps only get set if there is a `reference.bulkCreateForeignKeyObject` defined when the recordedit app loads
                           <ChaiseTooltip
-                            tooltip={
-                              allFormDataLoaded ?
-                                'Duplicate rightmost form the specified number of times.' :
-                                'Waiting for some columns to properly load.'
-                            }
+                            tooltip={`Select more ${reference.bulkCreateForeignKeyObject.leafColumn.displayname.value} for new forms`}
                             placement='bottom-end'
                           >
                             <button
-                              id='copy-rows-submit'
-                              className='chaise-btn chaise-btn-sm chaise-btn-secondary center-block'
-                              onClick={() => {
-                                setShowCloneSpinner(true);
-                                // adding setTimeout to allow the spinner to show before calling addForms
-                                setTimeout(() => {
-                                  setAddFormsEffect(true);
-                                });
-                              }}
+                              id='recordedit-add-more'
+                              className='chaise-btn chaise-btn-sm chaise-btn-secondary'
+                              onClick={openBulkForeignKeyModal}
                               type='button'
-                              disabled={!allFormDataLoaded}
                             >
-                              <span>Clone</span>
+                              <span className='chaise-btn-icon fa-solid fa-plus' />
+                              <span>Add more</span>
                             </button>
                           </ChaiseTooltip>
-                        </span>
-                      </div>
-                      {bulkForeignKeyRecordsetProps &&
-                        // only show bulk foreign key modal button if we started with a bulk foreing key picker
-                        // bulkForeignKeyRecordsetProps only get set if there is a `reference.bulkCreateForeignKeyObject` defined when the recordedit app loads
-                        <ChaiseTooltip
-                          tooltip={`Select more ${reference.bulkCreateForeignKeyObject.leafColumn.displayname.value} for new forms`}
-                          placement='bottom-end'
-                        >
-                          <button
-                            id='recordedit-add-more'
-                            className='chaise-btn chaise-btn-sm chaise-btn-secondary'
-                            onClick={openBulkForeignKeyModal}
-                            type='button'
-                          >
-                            <span className='chaise-btn-icon fa-solid fa-plus' />
-                            <span>Add more</span>
-                          </button>
-                        </ChaiseTooltip>
-                      }
-                    </>
-                  }
+                        }
+                      </>
+                    }
+                  </FkChangeFieldset>
                 </div>
               </div>}
+              {!resultsetProps && <FkChangeReview />}
             </div>
           </div>
         </div>
         {renderBottomPanel()}
         {renderModals()}
-      </FormProvider>}
+      </FkChangeLock></FkChangeProvider></FormProvider>}
     </div>
   );
 }

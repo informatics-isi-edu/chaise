@@ -325,6 +325,11 @@ export default function RecordeditProvider({
    *  - some foreignkeys have default values and we need to see if the default is accurate.
    */
   const foreignKeyData = useRef<any>({});
+  /**
+   * the foreignKeyData entries right after the initial values are populated. a prefill or default fetch that
+   * finishes late compares against these, so it doesn't overwrite a value that changed while it was loading.
+   */
+  const initialForeignKeyData = useRef<any>({});
   const shouldFetchForeignKeyData = useRef<boolean>(false);
   const flowControl = useRef(new RecordeditInitialLoadFlowControl(queryParams));
 
@@ -954,6 +959,7 @@ export default function RecordeditProvider({
     }
 
     foreignKeyData.current = initialModel.foreignKeyData;
+    initialForeignKeyData.current = { ...initialModel.foreignKeyData };
 
     return initialModel.values;
   };
@@ -1139,17 +1145,25 @@ export default function RecordeditProvider({
     // we should get the fk data since it might be used for rowname
     fkRef.contextualize.compactSelectForeignKey.read(1, logObject, false, true).then((page: any) => {
       colRIDs.forEach(function (RID) {
+        const name = `c_${formValue}-${RID}`;
+
+        /**
+         * the value was changed while this was loading (for example by a pick in a foreign key that shares columns
+         * with this one), so the loaded row is stale. every change replaces the entry, so comparing the objects is enough.
+         */
+        if (foreignKeyData.current[name] !== initialForeignKeyData.current[name]) return;
+
         // we should not set the raw default values since we want ermrest to handle those for us.
         // so we're just setting the displayed rowname to users
         // and also the foreignkeyData used for the domain-filter logic.
 
         // default value is validated
         if (page.tuples.length > 0) {
-          foreignKeyData.current[`c_${formValue}-${RID}`] = page.tuples[0].data;
-          setValue(`c_${formValue}-${RID}`, page.tuples[0].displayname.value);
+          foreignKeyData.current[name] = page.tuples[0].data;
+          setValue(name, page.tuples[0].displayname.value);
         } else {
-          foreignKeyData.current[`c_${formValue}-${RID}`] = {};
-          setValue(`c_${formValue}-${RID}`, '');
+          foreignKeyData.current[name] = {};
+          setValue(name, '');
         }
       });
     }).catch(function (err: any) {

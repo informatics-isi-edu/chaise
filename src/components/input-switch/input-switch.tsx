@@ -133,6 +133,10 @@ export type InputSwitchProps = {
    */
   foreignKeyCallbacks?: RecordeditForeignkeyCallbacks,
   /**
+   * the value a foreign key input shows while a change is waiting for review (null means it will be cleared)
+   */
+  foreignKeyPendingValue?: { value: string | null },
+  /**
    * whether we should offer the extra now/today buttons
    */
   displayExtraDateTimeButtons?: boolean,
@@ -182,7 +186,8 @@ const InputSwitch = ({
   displayExtraDateTimeButtons,
   displayDateTimeLabels,
   additionalControllerRules,
-  foreignKeyCallbacks
+  foreignKeyCallbacks,
+  foreignKeyPendingValue
 }: InputSwitchProps ): JSX.Element | null => {
 
 
@@ -259,6 +264,7 @@ const InputSwitch = ({
           waitingForForeignKeyData={waitingForForeignKeyData}
           additionalControllerRules={additionalControllerRules}
           foreignKeyCallbacks={foreignKeyCallbacks}
+          pendingValue={foreignKeyPendingValue}
         />
       case 'dropdown-select':
         if (!columnModel) {

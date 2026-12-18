@@ -125,6 +125,12 @@ export type RecordeditForeignkeyCallbacks = {
    *   (this is useful for multi-form input where we're not necessarily have the first form selected)
    */
   onAttemptToChange?: () => Promise<{ allowed: boolean, domainFilterFormNumber?: number }>;
+  /**
+   * if defined, the foreign key input shares columns with other foreign key inputs. Instead of writing the
+   * picked row (or clearing) itself, the input hands the change over, and the caller decides what happens
+   * to the other inputs and writes all the values. `selectedRow` is null for a clear.
+   */
+  requestFkChange?: (selectedRow: SelectedRow | null) => void;
 }
 
 export interface RecordeditColumnModel {

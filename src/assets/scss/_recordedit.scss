@@ -317,6 +317,31 @@
           padding: 5px;
           color: map.get(variables.$color-map, 'recordedit-column-permission-warning');
         }
+
+        // the input that was picked or cleared, while the change is waiting for review (or was refused).
+        // the outline overlaps the grid lines around the cell, so there's no gap between them.
+        &.fk-review-source {
+          outline: 3px solid map.get(variables.$color-map, 'primary');
+          outline-offset: -2px;
+        }
+
+        /**
+         * the inputs the change would change (or the input that blocks a refused change).
+         * same colors as the alert above the form (bootstrap's alert-primary), so they read as part of it.
+         */
+        &.fk-review-affected {
+          color: var(--bs-primary-text-emphasis);
+          background-color: var(--bs-primary-bg-subtle);
+
+          .fk-change-before, .fk-change-before-empty {
+            color: inherit;
+          }
+        }
+
+        .fk-review-before {
+          margin: 4px 0 0;
+          font-size: 0.9em;
+        }
       }
 
       .entity-value,
@@ -384,6 +409,118 @@
           vertical-align: middle;
         }
       }
+    }
+  }
+
+  // locks the page while a foreign key change is resolving or waiting for review (see fk-change-review.tsx)
+  .fk-change-lock {
+    display: contents;
+
+    &.fk-change-locked {
+      .recordedit-title-buttons, .form-controls, .main-body {
+        pointer-events: none;
+      }
+    }
+
+    &.fk-change-reviewing {
+      /**
+       * fade the cells that aren't part of the change. it's applied to the content and not the cell itself,
+       * since each cell draws its own right and bottom borders, and faded borders would make the grid uneven.
+       */
+      .main-body .entity-value:not(.fk-review-source):not(.fk-review-affected) > * {
+        opacity: 0.4;
+      }
+    }
+  }
+
+  // disables the page's controls while a foreign key change is resolving or waiting for review (see fk-change-review.tsx)
+  .fk-change-fieldset {
+    display: contents;
+    // the browser's fieldset styles, in case display: contents isn't supported
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    // chaise styles disabled buttons by their disabled attribute, which a disabled fieldset doesn't add to them
+    &:disabled .chaise-btn {
+      &.chaise-btn-primary, &.chaise-btn-secondary {
+        color: map.get(variables.$color-map, 'disabled');
+        background-color: map.get(variables.$color-map, 'disabled-background');
+        border-color: map.get(variables.$color-map, 'disabled-background');
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  // the alert above the form for the pending foreign key change (a bootstrap alert, see fk-change-review.tsx)
+  .fk-change-review {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 15px;
+    margin-bottom: 10px;
+
+    .fk-change-review-message {
+      flex: 1 1 300px;
+      min-width: 0;
+    }
+
+    .fk-change-review-buttons {
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+  }
+
+  // TEMP: the border-only version of the alert. add the class to .recordedit-container to try it (see 07.poc-testing-guide.md)
+  &.fk-review-bar-border .fk-change-review {
+    color: map.get(variables.$color-map, 'black');
+    background-color: map.get(variables.$color-map, 'white');
+    border-color: map.get(variables.$color-map, 'primary');
+    border-left-width: 5px;
+  }
+
+  // the "Before: <old value>" line under an input that's part of the change waiting for review
+  .fk-change-before {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    color: map.get(variables.$color-map, 'column-inline-tooltip');
+
+    .fk-change-before-value {
+      text-decoration: line-through;
+    }
+
+    .fk-change-before-empty {
+      font-style: italic;
+      color: map.get(variables.$color-map, 'placeholder');
+    }
+  }
+
+  // an input that the change waiting for review would clear
+  .fk-review-cleared {
+    font-style: italic;
+    color: map.get(variables.$color-map, 'placeholder');
+  }
+
+  /**
+   * TEMP: the alternative for a cleared input: the usual placeholder, and "-> cleared" in the before line.
+   * add the fk-review-cleared-alt class to .recordedit-container to try it (see 07.poc-testing-guide.md)
+   */
+  .fk-review-cleared-placeholder, .fk-review-cleared-suffix {
+    display: none;
+  }
+
+  &.fk-review-cleared-alt {
+    .fk-review-cleared {
+      display: none;
+    }
+
+    .fk-review-cleared-placeholder, .fk-review-cleared-suffix {
+      display: inline;
     }
   }
 

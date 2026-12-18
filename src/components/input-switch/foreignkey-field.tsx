@@ -85,6 +85,11 @@ type ForeignkeyFieldProps = InputFieldProps & {
    * customize the foreignkey callbacks
    */
   foreignKeyCallbacks?: RecordeditForeignkeyCallbacks;
+  /**
+   * the value to show instead of the form value while a change is waiting for review.
+   * a null value means the input will be cleared.
+   */
+  pendingValue?: { value: string | null };
 };
 
 const ForeignkeyField = (props: ForeignkeyFieldProps): JSX.Element => {
@@ -99,12 +104,15 @@ const ForeignkeyField = (props: ForeignkeyFieldProps): JSX.Element => {
 
   /**
    * - while loading the foreignkey data, users cannot interact with fks with defaulr or domain-filter.
+   * - the same goes for fks that share columns with other fks (requestFkChange is set), since the change
+   *   is worked out from the other fks' data.
    * - we don't need to show spinner for prefilled fks since the inputs are already disabled
    */
   const showSpinnerOnLoad =
     props.waitingForForeignKeyData &&
     (props.columnModel.hasDomainFilter ||
-      (props.appMode !== appModes.EDIT && props.columnModel.column.default !== null));
+      (props.appMode !== appModes.EDIT && props.columnModel.column.default !== null) ||
+      (!!props.foreignKeyCallbacks?.requestFkChange && !props.disableInput));
 
   /**
    * make sure the underlying raw columns as well as foreignkey data are also emptied.
@@ -119,9 +127,23 @@ const ForeignkeyField = (props: ForeignkeyFieldProps): JSX.Element => {
     clearForeignKeyData(props.name, column, usedFormNumber, props.foreignKeyData, setValue);
   };
 
+  /**
+   * the clear button of an input that shares columns with other foreign keys. the default clear would empty the
+   * displayed value and all the columns right away, so instead the change is handed over to the caller.
+   */
+  const requestClear = (e: any) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (showSpinnerOnLoad) return;
+    props.foreignKeyCallbacks?.requestFkChange?.(null);
+  };
+
   const openRecordsetModal = (e: any) => {
     e.preventDefault();
     e.stopPropagation();
+
+    // the spinner covers the input while the data is loading, but the button can still be reached with the keyboard
+    if (showSpinnerOnLoad) return;
 
     if (props.foreignKeyCallbacks && props.foreignKeyCallbacks.onAttemptToChange) {
       setShowSpinner(true);
@@ -209,6 +231,12 @@ const ForeignkeyField = (props: ForeignkeyFieldProps): JSX.Element => {
       const selectedRow = selectedRows[0];
       const column = props.columnModel.column;
 
+      // the input shares columns with other foreign keys, so the change is resolved and written by the caller
+      if (props.foreignKeyCallbacks?.requestFkChange) {
+        props.foreignKeyCallbacks.requestFkChange(selectedRow);
+        return;
+      }
+
       // if the recordedit page's table is an association table with a unique key pair, track the selected rows
       if (props.foreignKeyCallbacks?.updateBulkForeignKeySelectedRows) {
         props.foreignKeyCallbacks.updateBulkForeignKeySelectedRows(usedFormNumber, selectedRow);
@@ -241,6 +269,19 @@ const ForeignkeyField = (props: ForeignkeyFieldProps): JSX.Element => {
    * returns the value to be rendered for the provided field
    */
   const existingValuePresentation = (field: any): JSX.Element => {
+    if (props.pendingValue) {
+      if (isStringAndNotEmpty(props.pendingValue.value)) {
+        return <DisplayValue className='popup-select-value' value={{ value: props.pendingValue.value, isHTML: true }} />;
+      }
+      // TEMP: both are rendered so the meeting can compare them (the fk-review-cleared-alt class shows the placeholder instead)
+      return (<>
+        <span className='popup-select-value fk-review-cleared' contentEditable={false}>Cleared</span>
+        <span className='chaise-input-placeholder popup-select-value fk-review-cleared-placeholder' contentEditable={false}>
+          {props.placeholder ? props.placeholder : 'Select a value'}
+        </span>
+      </>);
+    }
+
     if (isStringAndNotEmpty(field?.value)) {
       return (
         <DisplayValue
@@ -280,8 +321,8 @@ const ForeignkeyField = (props: ForeignkeyFieldProps): JSX.Element => {
                 {existingValuePresentation(field)}
                 <ClearInputBtn
                   btnClassName={`${props.clearClasses} input-switch-clear`}
-                  clickCallback={clearInput}
-                  show={!props.disableInput && showClear}
+                  clickCallback={props.foreignKeyCallbacks?.requestFkChange ? requestClear : clearInput}
+                  show={!props.disableInput && showClear && !props.pendingValue}
                 />
               </div>
               {!props.disableInput && (

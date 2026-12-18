@@ -1,9 +1,11 @@
 // components
 import FormRow from '@isrd-isi-edu/chaise/src/components/recordedit/form-row';
+import { FkChangeFieldset } from '@isrd-isi-edu/chaise/src/components/recordedit/fk-change-review';
 import ChaiseTooltip from '@isrd-isi-edu/chaise/src/components/tooltip';
 
 // hooks
 import useRecordedit from '@isrd-isi-edu/chaise/src/hooks/recordedit';
+import useFkChangeStore from '@isrd-isi-edu/chaise/src/hooks/fk-change';
 import { useLayoutEffect, useRef, useState, type JSX } from 'react';
 import { useFormContext } from 'react-hook-form';
 
@@ -30,6 +32,9 @@ const FormContainer = ({
   } = useRecordedit();
 
   const { handleSubmit } = useFormContext();
+
+  // the form can't be submitted while a foreign key change is resolving or waiting for review (e.g. Enter in an input)
+  const fkChangeLocked = useFkChangeStore((s) => !!s.pending || s.resolving);
 
   const formContainer = useRef<any>(null);
 
@@ -91,7 +96,7 @@ const FormContainer = ({
       <form
         id='recordedit-form'
         className='recordedit-form chaise-hr-scrollable'
-        onSubmit={handleSubmit(onSubmitValid, onSubmitInvalid)}
+        onSubmit={fkChangeLocked ? (e) => e.preventDefault() : handleSubmit(onSubmitValid, onSubmitInvalid)}
         // onSubmit={
         //   (e: any) => {
         //     e.preventDefault();
@@ -102,45 +107,48 @@ const FormContainer = ({
         // }
         ref={formContainer}
       >
-        {/* form header */}
+        {/* disables the form's controls while a foreign key change is resolving or waiting for review */}
+        <FkChangeFieldset>
+          {/* form header */}
 
-        {config.displayMode !== RecordeditDisplayMode.POPUP && <div className='form-header-row'>
-          {forms.map((formNumber: number, formIndex: number) => (
-            <div
-              key={`form-header-${formNumber}`}
-              className='form-header entity-value'
-            >
-              <span>{formIndex + 1}</span>
-              <div className='form-header-buttons-container'>
-                {forms.length > 1 && (
-                  <ChaiseTooltip
-                    placement='bottom'
-                    tooltip='Click to remove this record from the form.'
-                  >
-                    <button
-                      className='chaise-btn chaise-btn-secondary pull-right remove-form-btn'
-                      onClick={() => handleRemoveForm(formIndex, formNumber)}
+          {config.displayMode !== RecordeditDisplayMode.POPUP && <div className='form-header-row'>
+            {forms.map((formNumber: number, formIndex: number) => (
+              <div
+                key={`form-header-${formNumber}`}
+                className='form-header entity-value'
+              >
+                <span>{formIndex + 1}</span>
+                <div className='form-header-buttons-container'>
+                  {forms.length > 1 && (
+                    <ChaiseTooltip
+                      placement='bottom'
+                      tooltip='Click to remove this record from the form.'
                     >
-                      <i className='fa-solid fa-xmark' />
-                    </button>
-                  </ChaiseTooltip>
-                )}
+                      <button
+                        className='chaise-btn chaise-btn-secondary pull-right remove-form-btn'
+                        onClick={() => handleRemoveForm(formIndex, formNumber)}
+                      >
+                        <i className='fa-solid fa-xmark' />
+                      </button>
+                    </ChaiseTooltip>
+                  )}
+                </div>
               </div>
-            </div>
+            ))}
+          </div>}
+          {/* inputs for each column */}
+          {columnModels.map((_, idx) => (
+            <FormRow
+              isActiveForm={activeMultiForm === idx}
+              removeClicked={removeClicked}
+              setRemoveClicked={setRemoveClicked}
+              removeFormIndex={removeFormIndex}
+              key={`form-row-${idx}`}
+              columnModelIndex={idx}
+              toggleActiveMultiForm={toggleActiveMultiForm}
+            />
           ))}
-        </div>}
-        {/* inputs for each column */}
-        {columnModels.map((_, idx) => (
-          <FormRow
-            isActiveForm={activeMultiForm === idx}
-            removeClicked={removeClicked}
-            setRemoveClicked={setRemoveClicked}
-            removeFormIndex={removeFormIndex}
-            key={`form-row-${idx}`}
-            columnModelIndex={idx}
-            toggleActiveMultiForm={toggleActiveMultiForm}
-          />
-        ))}
+        </FkChangeFieldset>
       </form>
     </div>
   );

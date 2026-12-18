@@ -2,10 +2,12 @@
 import InputSwitch from '@isrd-isi-edu/chaise/src/components/input-switch/input-switch';
 import MultiFormInputRow from '@isrd-isi-edu/chaise/src/components/recordedit/multi-form-input-row';
 import DisplayCommentValue from '@isrd-isi-edu/chaise/src/components/display-comment-value';
+import { FkChangeBefore } from '@isrd-isi-edu/chaise/src/components/recordedit/fk-change-review';
 
 // hooks
 import { memo, useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react';
 import useRecordedit from '@isrd-isi-edu/chaise/src/hooks/recordedit';
+import useFkChangeStore from '@isrd-isi-edu/chaise/src/hooks/fk-change';
 
 // models
 import { appModes, MULTI_FORM_INPUT_FORM_VALUE } from '@isrd-isi-edu/chaise/src/models/recordedit';
@@ -72,6 +74,14 @@ const FormRow = ({
     setShowCloneSpinner,
     foreignKeyCallbacks
   } = useRecordedit();
+
+  /**
+   * foreign keys that share columns with other foreign keys (only in the fullscreen layout).
+   * the other rows select null, so they don't re-render when the change state does.
+   */
+  const isOverlappingFk = useFkChangeStore((s) => !!s.overlapIndexes[columnModelIndex]);
+  const requestFkChange = useFkChangeStore((s) => s.requestFkChange);
+  const fkPending = useFkChangeStore((s) => (isOverlappingFk ? s.pending : null));
 
   /**
    * This state variable is to set the form as active when its selected. We are storing the form number
@@ -360,6 +370,12 @@ const FormRow = ({
       tempForeignKeyCallbacks.bulkForeignKeySelectedRows = bulkForeignKeySelectedRows;
     }
 
+    // picks and clears of overlapping foreign keys are resolved together with the other inputs
+    if (isOverlappingFk && formNumber !== MULTI_FORM_INPUT_FORM_VALUE) {
+      tempForeignKeyCallbacks.requestFkChange = (selectedRow) => requestFkChange(formNumber, columnModelIndex, selectedRow);
+    }
+    const fkReview = getFkReview(formNumber);
+
     return (
       <>
         {permissionError && typeof formIndex === 'number' && (
@@ -390,12 +406,48 @@ const FormRow = ({
           foreignKeyData={foreignKeyData}
           waitingForForeignKeyData={waitingForForeignKeyData}
           foreignKeyCallbacks={tempForeignKeyCallbacks}
+          foreignKeyPendingValue={fkReview && fkReview.change ? { value: fkReview.change.after } : undefined}
         />
         {typeof formIndex === 'number' && formIndex in showPermissionError &&
           <div className={`column-permission-warning column-permission-warning-${safeClassNameId}`}>{permissionError}</div>
         }
+        {fkReview && fkReview.change &&
+          <div className={`fk-review-before fk-review-before-${safeClassNameId}`}>
+            <FkChangeBefore before={fkReview.change.before} cleared={fkReview.change.after === null} />
+          </div>
+        }
       </>
     );
+  };
+
+  /**
+   * this input's part in the pending foreign key change, if any:
+   * - isSource: whether it's the input that was picked or cleared. otherwise it's an input the change
+   *   would change (review), or the input that blocks it (refusal).
+   * - change: the displayed value before and after (only in a review, where the input shows the new value)
+   */
+  const getFkReview = (formNumber: number): { isSource: boolean, change?: { before: string, after: string | null } } | null => {
+    if (!fkPending || fkPending.formNumber !== formNumber) return null;
+    const plan = fkPending.plan;
+    if (plan.type === 'refuse') {
+      if (plan.sourceIndex === columnModelIndex) return { isSource: true };
+      if (plan.refusal && plan.refusal.index === columnModelIndex) return { isSource: false };
+      return null;
+    }
+    if (plan.sourceIndex === columnModelIndex) {
+      return { isSource: true, change: { before: fkPending.sourceBefore, after: plan.sourceRow ? plan.sourceRow.display : null } };
+    }
+    const change = plan.changes.find((c) => c.index === columnModelIndex);
+    return change ? { isSource: false, change: { before: change.before, after: change.after } } : null;
+  };
+
+  /**
+   * classes for an input that's part of the pending foreign key change
+   */
+  const getFkReviewClass = (formNumber: number) => {
+    const review = getFkReview(formNumber);
+    if (!review) return '';
+    return review.isSource ? ' fk-review-source' : ' fk-review-affected';
   };
 
   return (
@@ -410,7 +462,7 @@ const FormRow = ({
         {forms.map((formNumber: number, formIndex: number) => (
           <div
             key={`form-${formNumber}-input-${columnModelIndex}`}
-            className={`entity-value ${getEntityValueClass(formNumber)}`}
+            className={`entity-value ${getEntityValueClass(formNumber)}${getFkReviewClass(formNumber)}`}
             onClick={handleFormClick(formNumber)}
           >
             {renderInput(formNumber, formIndex)}

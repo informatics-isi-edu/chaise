@@ -5,6 +5,7 @@ import DisplayCommentValue from '@isrd-isi-edu/chaise/src/components/display-com
 
 // hooks
 import useRecordedit from '@isrd-isi-edu/chaise/src/hooks/recordedit';
+import useFkChangeStore from '@isrd-isi-edu/chaise/src/hooks/fk-change';
 
 // models
 import { appModes, RecordeditDisplayMode } from '@isrd-isi-edu/chaise/src/models/recordedit';
@@ -33,6 +34,9 @@ const KeyColumn = ({
     appMode, columnModels, columnPermissionErrors,
     config, forms, logRecordeditClientAction
   } = useRecordedit();
+
+  // the multi-form toggles are disabled while a foreign key change is resolving or waiting for review
+  const fkChangeLocked = useFkChangeStore((s) => !!s.pending || s.resolving);
 
   const onToggleClick = (cmIndex: number) => {
     const cm = columnModels[cmIndex];
@@ -149,7 +153,7 @@ const KeyColumn = ({
               <ChaiseTooltip placement='bottom' tooltip={tooltip}>
                 <button
                   className={`chaise-btn chaise-btn-secondary toggle-multi-form-btn toggle-multi-form-btn-${cmIndex} multi-form-${colDisplay}`}
-                  disabled={disableMultiForm}
+                  disabled={disableMultiForm || fkChangeLocked}
                   onClick={() => onToggleClick(cmIndex)}
                 >
                   <span className={`fa-solid ${cmIndex === activeMultiForm ? 'fa-chevron-up' : 'fa-pencil'}`}></span>
