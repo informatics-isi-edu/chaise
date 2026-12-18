@@ -11,6 +11,7 @@ make dist               # Full build: clean deps install + webpack (use for firs
 make dist-wo-deps       # Webpack build only, skips deps install (use during active development)
 make lint               # ESLint (errors only)
 make lint-w-warn        # ESLint (errors + warnings)
+make typecheck          # tsc on src and test (babel doesn't type-check); ignores errors in dependencies
 make deploy             # rsync build output to /var/www/html/chaise/
 make deploy-w-config    # deploy + rsync config files
 make clean              # Remove build artifacts

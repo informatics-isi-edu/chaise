@@ -10,6 +10,7 @@
   "files": [
     "src",
     "webpack",
+    "scripts/typecheck.mjs",
     "tsconfig.json",
     "babel.config.js",
     "eslint.config.js"

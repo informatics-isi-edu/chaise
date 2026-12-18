@@ -70,7 +70,9 @@ const RecordApp = (): JSX.Element => {
     // 'scrollTo' query parameter used to automatically scroll to a related section on load
     let scrollToDisplayname: string;
     if (res.queryParams && QUERY_PARAMS.SCROLL_TO in res.queryParams) {
-      scrollToDisplayname = res.queryParams[QUERY_PARAMS.SCROLL_TO];
+      // a repeated query parameter is parsed as an array
+      const scrollTo = res.queryParams[QUERY_PARAMS.SCROLL_TO];
+      scrollToDisplayname = Array.isArray(scrollTo) ? scrollTo[0] : scrollTo;
     }
 
     ConfigService.ERMrest.resolve(res.ermrestUri).then((response: any) => {

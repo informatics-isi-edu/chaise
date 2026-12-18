@@ -6,6 +6,27 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository code
+        uses: actions/checkout@v6
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          # lint only needs the latest node
+          node-version: '26.x'
+          cache: 'npm'
+      - name: Install dependencies
+        id: install
+        run: NODE_ENV=development npm clean-install --include=dev
+      - name: Lint
+        run: make lint
+      # run even when lint fails, so one push reports both
+      - name: Type check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: make typecheck
   install-and-test:
     runs-on: ubuntu-24.04
     strategy:
@@ -139,7 +160,6 @@ jobs:
           else
             npx playwright install --with-deps --no-shell chromium
           fi
-          make lint
       - name: Add tests users
         run: |
           sudo -H -u webauthn webauthn2-manage adduser test1
