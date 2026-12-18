@@ -460,9 +460,16 @@ const Faceting = ({
             updatePage();
           })
           .catch(function (err: any) {
+            flowControl.current.slots.occupiedSlots--;
+
             // show alert if 400 Query Timeout Error
             if (err instanceof ConfigService.ERMrest.QueryTimeoutError) {
-              setFacetModelByIndex(i, { facetHasTimeoutError: true });
+              // retrying the facet (dispatchFacetUpdate) will preprocess it again
+              facetRequestModels.current[i].preProcessFailed = true;
+              // nothing is pending for this facet anymore (retry might have shown the spinner)
+              setFacetModelByIndex(i, { facetHasTimeoutError: true, isLoading: false });
+              // the rest of the facets shouldn't wait for this one
+              updatePage();
             } else {
               logPerformanceError('full', err);
               dispatchError({ error: err });
@@ -489,8 +496,9 @@ const Faceting = ({
               updatePage();
             })
             .catch(function (err: any) {
+              const isTimeout = err instanceof ConfigService.ERMrest.QueryTimeoutError;
               // show alert if 400 Query Timeout Error
-              if (err instanceof ConfigService.ERMrest.QueryTimeoutError) {
+              if (isTimeout) {
                 setFacetModelByIndex(i, { facetHasTimeoutError: true });
               } else {
                 logPerformanceError('full', err);
@@ -498,6 +506,9 @@ const Faceting = ({
               }
 
               afterFacetUpdate(i, true, flowControl);
+
+              // the rest of the facets shouldn't wait for this one (other errors are terminal)
+              if (isTimeout) updatePage();
             });
         })(index);
       };
@@ -554,6 +565,13 @@ const Faceting = ({
   ): void => {
     const frm = facetRequestModels.current[index];
     frm.processed = false;
+
+    // the facet can't be updated until it's preprocessed, so retry that first
+    if (frm.preProcessFailed) {
+      frm.preProcessFailed = false;
+      facetsToPreProcess.current.push(index);
+    }
+
     if (setIsLoading) {
       const val: { [key: string]: boolean } = { isLoading: true };
       if (typeof noConstraints === 'boolean') {

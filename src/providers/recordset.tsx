@@ -670,13 +670,15 @@ export default function RecordsetProvider({
     dontAutomaticallyFetchSecondary.current = (dontFetchSecondary === true);
     flowControl.current.slots.occupiedSlots++;
     flowControl.current.dirtyResult = false;
+    flowControl.current.lastMainReadCounter = flowControl.current.slots.counter;
 
     (function (currentCounter) {
       printDebugMessage('updating result', currentCounter);
       readMainEntity(currentCounter).then((res: any) => {
         afterUpdateMainEntity(res.success, currentCounter);
 
-        setHasTimeoutError(false);
+        // a stale response shouldn't hide the timeout error of a newer request
+        if (res.success) setHasTimeoutError(false);
         if (cb) cb(res);
         // TODO remember last successful main request
         // when a request fails for 400 QueryTimeout, revert (change browser location) to this previous request
@@ -711,7 +713,10 @@ export default function RecordsetProvider({
    */
   const afterUpdateMainEntity = (res: boolean, counter: number) => {
     flowControl.current.slots.occupiedSlots--;
-    flowControl.current.dirtyResult = !res;
+    // if a newer request has been sent, this stale response shouldn't trigger yet another one
+    if (res || counter === flowControl.current.lastMainReadCounter) {
+      flowControl.current.dirtyResult = !res;
+    }
     if (res) {
       setIsLoading(false);
     }
@@ -874,6 +879,7 @@ export default function RecordsetProvider({
 
     flowControl.current.slots.occupiedSlots++;
     flowControl.current.dirtyCount = false;
+    flowControl.current.lastCountCounter = flowControl.current.slots.counter;
 
     (function (curr) {
       fetchTotalRowCount(curr).then((res: any) => {
@@ -948,7 +954,10 @@ export default function RecordsetProvider({
    */
   const afterUpdateTotalRowCount = (res: boolean, current: number) => {
     flowControl.current.slots.occupiedSlots--;
-    flowControl.current.dirtyCount = !res;
+    // if a newer request has been sent, this stale response shouldn't trigger yet another one
+    if (res || current === flowControl.current.lastCountCounter) {
+      flowControl.current.dirtyCount = !res;
+    }
     printDebugMessage(`after update total row count: ${res ? 'successful.' : 'unsuccessful.'}, old cnt=${current}`);
   }
 

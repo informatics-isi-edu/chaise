@@ -6,7 +6,7 @@ import NavbarLocators from '@isrd-isi-edu/chaise/test/e2e/locators/navbar';
 import RecordsetLocators from '@isrd-isi-edu/chaise/test/e2e/locators/recordset';
 
 import { copyFileToChaiseDir, getCatalogID } from '@isrd-isi-edu/chaise/test/e2e/utils/catalog-utils';
-import { clickNewTabLink, generateChaiseURL } from '@isrd-isi-edu/chaise/test/e2e/utils/page-utils';
+import { generateChaiseURL } from '@isrd-isi-edu/chaise/test/e2e/utils/page-utils';
 import { APP_NAMES, PW_PROJECT_NAMES } from '@isrd-isi-edu/chaise/test/e2e/utils/constants';
 
 const NAVBAR_TEST_W_DYNAMIC_DEPS = 'navbar-test-w-dynamic-deps.html';
@@ -31,7 +31,7 @@ test.describe('Navbar with chaise-config annotation', () => {
 
   // prepare the html files needed for testing
   test.beforeAll(({ baseURL }, testInfo) => {
-    if (allowNavbarStaticTest(testInfo)) prepareNavbarFiles(testInfo, baseURL);
+    if (allowNavbarStaticTest(testInfo).condition) prepareNavbarFiles(testInfo, baseURL);
   });
 
   test('should hide the navbar bar if the hideNavbar query parameter is set to true', async ({ page, baseURL }, testInfo) => {
@@ -107,7 +107,7 @@ test.describe('Navbar with chaise-config annotation', () => {
 
   // remove the html files needed for testing
   test.afterAll(({ }, testInfo) => {
-    if (allowNavbarStaticTest(testInfo)) removeExtraNavbarFiles();
+    if (allowNavbarStaticTest(testInfo).condition) removeExtraNavbarFiles();
   });
 });
 
@@ -260,8 +260,13 @@ const testNavbarFunctionalities = async (page: Page, pageURL: string, isStatic?:
   // skipping on CI due to different login/globus setup
   if (!process.env.CI) {
     await test.step('should open a new tab when clicking the link for the login information', async () => {
-      const newPage = await clickNewTabLink(loginMenuOption);
-
+      /**
+       * only make sure a new tab is opened. the link points to the root of the server ("/"), so waiting for
+       * that page to fully load (what clickNewTabLink does) depends on the server and can time out.
+       */
+      const newPagePromise = page.context().waitForEvent('page');
+      await loginMenuOption.click();
+      const newPage = await newPagePromise;
       await newPage.close();
     });
   }

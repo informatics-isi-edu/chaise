@@ -30,7 +30,7 @@ Each app follows the same pattern:
 
 ### State Management Pattern
 
-State is managed via React Context + custom hooks. Each app has a provider with all app-specific state, and components access it through a corresponding `use<App>()` hook. See `src/providers/` and `src/hooks/` for the pattern. The `useStateRef` custom hook (`src/hooks/use-state-ref.ts`) combines `useState` and `useRef` for values that both trigger re-renders and need synchronous access.
+State is managed via React Context + custom hooks. Each app has a provider with all app-specific state, and components access it through a corresponding `use<App>()` hook. See `src/providers/` and `src/hooks/` for the pattern. The `useStateRef` custom hook (`src/hooks/state-ref.ts`) combines `useState` and `useRef` for values that both trigger re-renders and need synchronous access. Its setter updates the ref right away, so the ref can be ahead of the state until React re-renders: read the state while rendering and the ref in async callbacks (flow-control).
 
 ### Services vs Utils
 

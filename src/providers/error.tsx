@@ -58,11 +58,13 @@ export default function ErrorProvider({ children }: ErrorProviderProps): JSX.Ele
   };
 
   const closeLoginModal = (message: string) => {
-    removeLoginModal(); // sets modal to null after it's been hidden
-    if (message === 'login' && loginModalRef.current?.onModalCloseSuccess) {
-      loginModalRef.current.onModalCloseSuccess()
-    } else if (message === 'cancel' && loginModalRef.current?.onModalClose) {
-      loginModalRef.current.onModalClose('cancel');
+    // the ref is cleared as soon as we remove the modal, so the callbacks must be captured first
+    const modal = loginModalRef.current;
+    removeLoginModal();
+    if (message === 'login' && modal?.onModalCloseSuccess) {
+      modal.onModalCloseSuccess()
+    } else if (message === 'cancel' && modal?.onModalClose) {
+      modal.onModalClose('cancel');
     } else {
       // TODO needs discussion
       // https://github.com/informatics-isi-edu/chaise/issues/2091#issuecomment-868144407

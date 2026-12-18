@@ -1059,7 +1059,8 @@ export default function RecordProvider({
     return function (res: { success: boolean; page: any }) {
       const activeListModel = reqModel.activeListModel;
 
-      reqModel.processed = !res.success;
+      // a stale response shouldn't change the flag, since a newer request for this table might be queued
+      if (res.success) reqModel.processed = false;
 
       const rm = isInline
         ? flowControl.current.inlineRelatedRequestModels[index]

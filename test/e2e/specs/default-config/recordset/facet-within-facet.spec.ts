@@ -417,6 +417,8 @@ const getTestParams = (rootUIContext: string): {
               options: ['All records with value', 'No value'],
               selectDateTime: [{
                 min: { date: '2006-06-06', time: '00:00:00' },
+                // above all the values, so it only makes sure max is typed into the max inputs
+                max: { date: '2008-01-01', time: '00:00:00' },
                 numRows: 3
               }]
             },
@@ -707,6 +709,9 @@ const testFacetWithinFacet = (
             if (Array.isArray(secondLevelProps.selectDateTime) && secondLevelProps.selectDateTime.length > 0) {
               await test.step('selecting datetime facet(s)', async () => {
                 for await (const item of secondLevelProps.selectDateTime!) {
+                  // a pending reload of the facet would reset the inputs to its min/max after we type
+                  await expect(RecordsetLocators.getFacetSpinner(popupFacetEl)).not.toBeVisible();
+
                   const rangeInputs = RecordsetLocators.getFacetRangeTimestampInputs(popupFacetEl);
                   await clearRangeInput(rangeInputs.minDateInput);
                   await clearRangeInput(rangeInputs.minTimeInput, true);
@@ -719,13 +724,19 @@ const testFacetWithinFacet = (
                   }
 
                   if (item.max) {
-                    await fillRangeInput(rangeInputs.minDateInput, item.max.date);
-                    await fillRangeInput(rangeInputs.minTimeInput, item.max.time);
+                    await fillRangeInput(rangeInputs.maxDateInput, item.max.date);
+                    await fillRangeInput(rangeInputs.maxTimeInput, item.max.time);
                   }
 
                   await rangeInputs.submit.click();
                   await expect.soft(RecordsetLocators.getRangeInputValidationError(popupFacetEl)).not.toBeVisible();
                   await expect.soft(RecordsetLocators.getRows(firstLevelModal)).toHaveCount(item.numRows);
+
+                  // the row count doesn't change with the max bound, so make sure both bounds are applied
+                  if (item.min && item.max) {
+                    const filter = RecordsetLocators.getFacetFilters(firstLevelModal).filter({ hasText: secondLevelProps.name });
+                    await expect.soft(filter).toContainText(`${item.min.date} ${item.min.time} to ${item.max.date} ${item.max.time}`);
+                  }
                 }
               });
             }
