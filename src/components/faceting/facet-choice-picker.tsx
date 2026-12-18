@@ -242,8 +242,25 @@ const FacetChoicePicker = ({
           res.push(getNullFacetCheckBoxRow(true));
         }
 
+        /**
+         * the filters might change while the request is pending (e.g. clear all), which makes the result (or error) outdated.
+         * JSON is used so values with commas or different types can't be mistaken for each other.
+         */
+        const getChoiceIds = () => JSON.stringify(facetColumnRef.current.choiceFilters.map((f) => f.uniqueId));
+        const choiceIds = getChoiceIds();
+        const isOutdated = () => {
+          if (getChoiceIds() === choiceIds) return false;
+          $log.debug(`facet index=${facetIndex}: preprocessing ignored since the filters have changed`);
+          return true;
+        };
+
         const facetLog = { ...getDefaultLogInfo(), action: getFacetLogAction(facetIndex, LogActions.PRESELECTED_FACETS_LOAD) };
         facetColumnRef.current.getChoiceDisplaynames(facetLog).then((filters) => {
+          if (isOutdated()) {
+            resolve(true);
+            return;
+          }
+
           filters.forEach((f) => {
             res.push({
               uniqueId: f.uniqueId,
@@ -261,6 +278,11 @@ const FacetChoicePicker = ({
             resolve(true);
           }, 10);
         }).catch(function (error) {
+          // an outdated failure shouldn't put the facet in an error state
+          if (isOutdated()) {
+            resolve(true);
+            return;
+          }
           reject(error);
         });
       }

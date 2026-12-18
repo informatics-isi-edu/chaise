@@ -16,6 +16,13 @@ export default class RecordsetFlowControl extends FlowControl {
   dirtyFacets = false;
   requestModels: RecordsetRequestModel[] = [];
 
+  /**
+   * the counter that the latest main entity and count requests were sent with.
+   * a stale response should only mark the data as dirty if a newer request hasn't been sent since.
+   */
+  lastMainReadCounter = -1;
+  lastCountCounter = -1;
+
   recountCauses: any;
   recountStartTime: number;
 

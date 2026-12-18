@@ -35,7 +35,8 @@ const useStateRef: UseStateRef = <S>(initialState?: S | (() => S)) => {
         ? (value as (prev: S | undefined) => S | undefined)(ref.current)
         : value;
     ref.current = next;
-    setState(next);
+    // wrapped so React stores the value as is, even if the value itself is a function
+    setState(() => next);
   }, []);
 
   return [state, setStateAndRef, ref];

@@ -161,6 +161,8 @@ export type FacetModel = {
 export type FacetRequestModel = {
   // some facets require extra step to process preselected filters
   preProcessed: boolean,
+  // whether the preprocessing failed with a timeout, so it should be done again on retry
+  preProcessFailed?: boolean,
   processed: boolean,
   // TODO why??
   // appliedFilters: [],
