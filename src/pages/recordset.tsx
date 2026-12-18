@@ -62,7 +62,11 @@ const RecordsetApp = (): JSX.Element => {
     if (res.pcid) logObject.pcid = res.pcid;
     if (res.ppid) logObject.ppid = res.ppid;
     if (res.paction) logObject.paction = res.paction; // currently only captures the "applyQuery" action from the show saved query popup
-    if (res.queryParams && 'savedQueryRid' in res.queryParams) logObject.sq_rid = res.queryParams.savedQueryRid;
+    if (res.queryParams && 'savedQueryRid' in res.queryParams) {
+      // a repeated query parameter is parsed as an array
+      const savedQueryRid = res.queryParams.savedQueryRid;
+      logObject.sq_rid = Array.isArray(savedQueryRid) ? savedQueryRid[0] : savedQueryRid;
+    }
     if (res.isQueryParameter) logObject.cqp = 1;
 
     ConfigService.ERMrest.resolve(res.ermrestUri).then((response: any) => {

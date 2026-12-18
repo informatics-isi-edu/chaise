@@ -301,6 +301,11 @@ lint-w-warn: $(SOURCE)
 lint-tests:
 	npx eslint test/e2e --quiet
 
+# type check src and test. errors from dependencies (e.g. ermrestjs source) are ignored
+.PHONY: typecheck
+typecheck:
+	@node scripts/typecheck.mjs
+
 # Rule to create the package.
 .PHONY: dist-wo-deps
 dist-wo-deps: print-variables run-webpack gitversion
@@ -388,6 +393,7 @@ usage:
 	@echo "  lint                           run eslint for the source folder"
 	@echo "  lint-w-warn                    run eslint for the source folder and print warnings as well"
 	@echo "  lint-tests                     run eslint for the test folder"
+	@echo "  typecheck                      type check the source and test folders"
 	@echo "  test                           run e2e tests"
 	@echo "  testrecordadd                  run data entry app add e2e tests"
 	@echo "  testrecordedit                 run data entry app edit e2e tests"

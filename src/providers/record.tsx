@@ -767,7 +767,8 @@ export default function RecordProvider({
 
     if (activeList.conditionalGroups) {
       activeList.conditionalGroups.forEach((group) => {
-        const condColName = group.condition.column.name;
+        // ermrestjs only groups conditions that have a column (no-source conditions are evaluated there)
+        const condColName = group.condition.column!.name;
 
         // for async sources the condition's column is in `activeList.requests`,
         // so we'll find a request model. For purely sync sources (local /
@@ -1465,7 +1466,8 @@ export default function RecordProvider({
     if (!hasAllWaitFor) return;
 
     // all data available -- get the condition value and evaluate
-    const condColName = condModel.condition.column.name;
+    // condition models come from activeList.conditionalGroups, so the column is defined
+    const condColName = condModel.condition.column!.name;
     const conditionValue =
       flowControl.current.aggregateResults[condColName] ??
       flowControl.current.entitySetResults[condColName] ??

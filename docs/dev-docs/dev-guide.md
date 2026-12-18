@@ -14,6 +14,7 @@ This is a guide for people who develop Chaise.
   - [General](#general-1)
   - [React/TypeScript](#reacttypescript-1)
   - [Lint](#lint)
+  - [Type checking](#type-checking)
   - [CSS/SCSS](#cssscss-1)
     - [Supporting styles and classes in configuration](#supporting-styles-and-classes-in-configuration)
   - [Font Awesome](#font-awesome)
@@ -37,6 +38,7 @@ This is a guide for people who develop Chaise.
   - [1. Install Chaise and dev dependencies](#1-install-chaise-and-dev-dependencies)
   - [2. Use AppWrapper for your app](#2-use-appwrapper-for-your-app)
   - [3. Configure webpack and build](#3-configure-webpack-and-build)
+  - [4. Type check](#4-type-check)
 - [Error handling](#error-handling)
   - [How it works](#how-it-works)
     - [Error provider](#error-provider-1)
@@ -329,6 +331,10 @@ The rules that should be followed while writing code.
   ```
 
 - Using the previously described method, you can also change rules locally, but we generally recommend against it .
+
+### Type checking
+- Babel strips the types without checking them, so neither `make dist` nor the linter catches type errors. Run `make typecheck` to check the `src` and `test` folders. CI runs it right after `make lint`.
+- `tsc` also checks the dependency source that our imports reach, such as the ermrestjs TypeScript files. Errors in those files are ignored, since each package is checked in its own repository. Only errors in Chaise's own files fail the command.
 
 ### CSS/SCSS
 
@@ -737,6 +743,16 @@ module.exports = (env) => {
   );
 };
 ```
+
+### 4. Type check
+
+Babel strips the types without checking them, so the build doesn't catch type errors. Chaise ships the script it uses for its own type check:
+
+```sh
+node node_modules/@isrd-isi-edu/chaise/scripts/typecheck.mjs
+```
+
+It runs `tsc` with your `tsconfig.json`, and fails only on errors in your own files, since `tsc` also checks the Chaise source that your imports reach. Extra arguments are passed to `tsc` (e.g., `-p tsconfig.app.json`).
 
 ## Error handling
 
